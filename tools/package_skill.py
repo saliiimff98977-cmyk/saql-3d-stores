@@ -13,7 +13,7 @@ out.parent.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_STORED) as archive:
     for path in sorted(skill.rglob('*'), key=lambda p: p.relative_to(skill).as_posix()):
         name = path.relative_to(skill)
-        if not path.is_file() or {'__pycache__', 'generated'} & set(name.parts) or path.suffix == '.pyc': continue
+        if not path.is_file() or {'__pycache__', 'generated'} & set(name.parts) or path.suffix == '.pyc' or name.parts[0].startswith('.saql-'): continue
         info = zipfile.ZipInfo(name.as_posix(), date_time=(1980, 1, 1, 0, 0, 0))
         info.create_system = 3
         info.external_attr = 0o100644 << 16

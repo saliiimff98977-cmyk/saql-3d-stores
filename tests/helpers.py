@@ -18,7 +18,7 @@ class Project(unittest.TestCase):
     def setUpClass(cls):
         cls._cache = tempfile.TemporaryDirectory()
         cls.template = Path(cls._cache.name) / 'lamp'
-        ignore = shutil.ignore_patterns('__pycache__', 'generated', '.saql-stage-*')
+        ignore = shutil.ignore_patterns('__pycache__', 'generated', '.saql-*')
         shutil.copytree(REPO / 'skill', cls.template, ignore=ignore)
         shutil.copytree(REPO / 'example', cls.template, ignore=ignore, dirs_exist_ok=True)
         if cls.built:
