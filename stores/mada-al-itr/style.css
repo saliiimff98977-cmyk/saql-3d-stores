@@ -1,0 +1,141 @@
+/* مَدى: القنينة تقف على خط الأفق، ولكل رائحة ساعة من اليوم. */
+@font-face{font-family:Kufi;src:url("fonts/reem-kufi-arabic-600-normal.woff2") format("woff2");font-weight:600;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Kufi;src:url("fonts/reem-kufi-latin-600-normal.woff2") format("woff2");font-weight:600;font-display:swap;unicode-range:U+0000-00FF}
+@font-face{font-family:Plex;src:url("fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Plex;src:url("fonts/ibm-plex-sans-arabic-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+0000-00FF}
+@font-face{font-family:Plex;src:url("fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2") format("woff2");font-weight:600;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Plex;src:url("fonts/ibm-plex-sans-arabic-latin-600-normal.woff2") format("woff2");font-weight:600;font-display:swap;unicode-range:U+0000-00FF}
+
+:root,[data-scent="oud"]{--sky:#1b100b;--mid:#3d2113;--glow:#b8632a;--ground:#170d09;--ink:#f6e9d8;--soft:#d3bca2;--accent:#e5b36a;--on-accent:#241308;--line:#f6e9d833}
+[data-scent="luban"]{--sky:#b9c9c2;--mid:#d8e2db;--glow:#f7f3e2;--ground:#9db0a5;--ink:#10231c;--soft:#2e473c;--accent:#163f32;--on-accent:#eef5ef;--line:#10231c30}
+[data-scent="ward"]{--sky:#2e0c1a;--mid:#631c35;--glow:#dc8690;--ground:#280a16;--ink:#fdece9;--soft:#edc4c3;--accent:#f4bcab;--on-accent:#3a0d1c;--line:#fdece933}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:400 16px/1.65 Plex,system-ui,Tahoma,sans-serif;color:var(--ink);background:var(--ground);overflow-x:clip;transition:background-color .5s,color .3s}
+h1,h2,.brand,.backword{font-family:Kufi,Plex,sans-serif;font-weight:600}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,canvas:focus-visible,input:focus-visible+span{outline:3px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+
+.top{position:absolute;inset:0 0 auto;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px clamp(16px,3vw,40px)}
+.brand{display:flex;gap:10px;align-items:center;font-size:1.35rem;text-decoration:none}
+.cartlink{text-decoration:none;font-weight:600;border:1px solid var(--line);border-radius:4px;padding:6px 14px;display:flex;gap:8px;align-items:center}
+.cartlink b{min-width:1.6em;text-align:center;background:var(--accent);color:var(--on-accent);border-radius:999px;font-size:.85rem}
+.cartlink.bump b{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.45)}}
+
+/* سطح المكتب: القصة يميناً، الشراء يساراً، والقنينة في المنتصف على الأفق */
+.hero{position:relative;height:max(680px,100svh);display:grid;grid-template-columns:minmax(260px,330px) 1fr minmax(260px,310px);
+  padding:76px clamp(16px,3vw,40px) 24px;column-gap:20px;overflow:hidden;
+  background:linear-gradient(to bottom,var(--sky) 0,var(--mid) 45%,var(--glow) var(--hz,74%),var(--ground) var(--hz,74%),var(--ground) 100%)}
+.stage{position:absolute;inset:0;overflow:hidden}
+.backword{position:absolute;margin:0;left:0;right:0;bottom:calc(100% - var(--hz,74%) - .12em);text-align:center;font-size:clamp(130px,23vw,360px);line-height:1;color:var(--ink);opacity:.08;user-select:none;pointer-events:none}
+.horizon{position:absolute;left:0;right:0;top:var(--hz,74%);height:1px;background:linear-gradient(90deg,transparent,var(--ink),transparent);opacity:.55}
+.shadow{position:absolute;left:50%;top:var(--hz,74%);width:var(--sw,260px);height:44px;transform:translate(-50%,-16px);background:radial-gradient(closest-side,#000a,#0000);border-radius:50%}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;transition:opacity .18s}
+canvas.zoomed{touch-action:none}
+canvas:active{cursor:grabbing}
+canvas:focus-visible{outline:none}
+canvas:focus-visible~.keys{clip-path:none;width:auto;height:auto}
+.keys{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;font-size:.8rem;margin:0;background:var(--ground);padding:2px 10px}
+/* قاعدة القنينة عند 77٪ من صورة المغلقة و71٪ من صورة المفتوحة (مسافة كاميرا أبعد) */
+.fallback{display:none;position:absolute;left:50%;top:var(--hz,74%);height:92%;max-width:100%;object-fit:contain;transform:translate(-50%,-77%)}
+.fallback[data-saql-view$="-open"]{transform:translate(-50%,-71%)}
+.no3d{--hz:74%}
+.no3d canvas{display:none}
+.no3d .fallback{display:block}
+.no3d .live{display:none!important}
+
+.story,.buy,.tools{position:relative;z-index:2}
+.story{grid-column:1;grid-row:1;align-self:center;margin-bottom:90px}
+.buy{grid-column:3;grid-row:1;align-self:center;margin-bottom:90px}
+.tools{grid-column:2;grid-row:1;align-self:end;justify-self:center;text-align:center;max-width:100%;pointer-events:none}
+.tools button{pointer-events:auto}
+.when{margin:0;color:var(--soft)}
+h1{margin:0;font-size:clamp(2.4rem,4.4vw,3.6rem);line-height:1.25}
+.desc{margin:.4em 0 1.1em;color:var(--ink);min-height:5em}
+.scents{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.scents button{background:transparent;border:1px solid var(--line);border-radius:999px 999px 6px 6px;padding:6px 4px 8px;display:grid;justify-items:center;gap:0;font-size:.9rem;line-height:1.4}
+.scents img{width:72px;height:72px;transform:scale(1.35)}
+.scents [aria-checked="true"]{border-color:var(--accent);box-shadow:inset 0 -4px 0 var(--accent);font-weight:600}
+.notes{margin:1.1em 0 0;font-size:.92rem}
+.notes div{display:flex;gap:12px;border-top:1px solid var(--line);padding:5px 0}
+.notes dt{color:var(--soft);min-width:4.5em}
+.notes dd{margin:0}
+
+.look{margin:0 0 1em;min-height:3.4em}
+.sizes{border:0;margin:0 0 14px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sizes legend{padding:0;margin-bottom:6px;font-weight:600}
+.sizes label{position:relative}
+.sizes input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.sizes span{display:grid;justify-items:center;border:1px solid var(--line);border-radius:4px;padding:8px;pointer-events:none}
+.sizes bdi{font-size:.82rem;color:var(--soft)}
+.sizes input:checked+span{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+.buybar{display:grid;gap:8px}
+.price{margin:0;display:grid;line-height:1.3}
+.price bdi{font-size:2rem;font-weight:600;font-variant-numeric:tabular-nums}
+.price small{color:var(--soft)}
+#add,#review{background:var(--accent);color:var(--on-accent);border:0;border-radius:4px;padding:14px 18px;font-weight:600;font-size:1.05rem;width:100%}
+.demo{font-size:.8rem;color:var(--soft);margin:10px 0 0}
+
+.hint{margin:0 0 8px;font-size:.88rem;text-shadow:0 1px 6px var(--ground)}
+.toolrow,.parts{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.toolrow button,.parts button{min-height:40px;min-width:40px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--ground) 82%,transparent)}
+[data-scent="luban"] .toolrow button,[data-scent="luban"] .parts button{background:color-mix(in srgb,var(--mid) 85%,transparent)}
+.toolrow button[aria-pressed="true"],.parts button[aria-pressed="true"]{background:var(--accent)!important;color:var(--on-accent)}
+.zoom{display:inline-flex;gap:4px}
+.zoom button{font-size:1.25rem}
+.parts{margin-top:8px}
+.parts button{font-size:.85rem;min-height:36px}
+.partnote{margin:6px auto 0;font-size:.88rem;max-width:34em;min-height:1.65em;text-shadow:0 1px 6px var(--ground)}
+
+.cart{max-width:760px;margin:auto;padding:56px 20px 120px;min-height:60svh;scroll-margin-top:0}
+.cart h2{font-size:2.2rem;margin:0 0 .5em}
+.cart ul{list-style:none;margin:0;padding:0}
+.line{display:grid;grid-template-columns:96px 1fr auto;gap:8px 16px;align-items:center;border-top:1px solid var(--line);padding:14px 0}
+.line img{width:96px;height:96px;transform:scale(1.5);background:radial-gradient(closest-side,var(--mid),transparent)}
+.line h3{margin:0;font-size:1.05rem}
+.line p{margin:0;color:var(--soft);font-size:.9rem}
+.line .total{font-weight:600;font-variant-numeric:tabular-nums;text-align:end}
+.qty{display:flex;gap:4px;align-items:center;margin-top:6px}
+.qty button{min-width:40px;min-height:40px;border:1px solid var(--line);background:transparent;border-radius:4px}
+.qty button:disabled{opacity:.4;cursor:default}
+.qty output{min-width:2em;text-align:center;font-weight:600}
+.qty .remove{border:0;text-decoration:underline;padding:0 10px}
+.sum{border-top:2px solid var(--accent);padding-top:14px}
+.sum p{display:flex;justify-content:space-between;margin:0 0 14px;font-size:1.15rem}
+.review{margin-top:14px;border:1px dashed var(--accent);border-radius:4px;padding:12px 16px}
+.toast{position:fixed;z-index:10;bottom:16px;left:50%;transform:translate(-50%,160%);visibility:hidden;background:var(--ink);color:var(--ground);border-radius:4px;padding:10px 18px;width:max-content;max-width:92vw;transition:transform .3s,visibility .3s}
+.toast.show{transform:translate(-50%,0);visibility:visible}
+.toast a{font-weight:600;margin-inline-start:8px}
+
+/* الهاتف: المشهد أولاً، ثم الروائح والحجم، وشريط الشراء ملازم للإبهام */
+@media (max-width:860px){
+  .hero{display:flex;flex-direction:column;height:auto;padding:0;overflow:visible;background:var(--ground)}
+  .stage.no3d{--hz:82%}
+  .stage{position:relative;height:clamp(300px,42svh,480px);flex:none;background:linear-gradient(to bottom,var(--sky) 0,var(--mid) 50%,var(--glow) var(--hz,82%),var(--ground) var(--hz,82%))}
+  .backword{font-size:44vw}
+  .tools{order:1;padding:0 12px;margin-top:-6px;align-self:stretch}
+  .hint{font-size:.82rem}
+  .toolrow{flex-wrap:nowrap}
+  .toolrow button{padding:4px 11px;font-size:.9rem;white-space:nowrap}
+  .story{margin:0;order:2;padding:12px 16px 0;display:flex;flex-direction:column}
+  .scents{order:1;margin:8px 0 10px}
+  .desc,.notes{order:2}
+  .scents img{width:54px;height:54px}
+  .buy{margin:0;order:3;padding:16px 16px 0;align-self:stretch}
+  h1{font-size:2.2rem}
+  .desc,.look{min-height:0}
+  .buybar{position:fixed;z-index:6;inset:auto 0 0 0;grid-template-columns:auto 1fr;align-items:center;gap:14px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--ground);border-top:1px solid var(--line)}
+  .price bdi{font-size:1.35rem}
+  .price small{font-size:.75rem}
+  .demo{padding-bottom:8px}
+  .cart{padding-bottom:150px}
+  .toast{bottom:92px}
+  .line{grid-template-columns:72px 1fr}
+  .line img{width:72px;height:72px}
+  .line .total{grid-column:2;text-align:start}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

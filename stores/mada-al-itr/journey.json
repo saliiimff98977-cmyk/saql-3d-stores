@@ -1,0 +1,7 @@
+[
+  {"stage":"catalog","items":["oud","luban","ward"]},
+  {"stage":"detail","click":"#s-luban","items":["luban"]},
+  {"stage":"size","click":".sizes label:first-of-type input","items":["luban"]},
+  {"stage":"added","click":"#add","items":["luban"]},
+  {"stage":"cart","click":"#cartlink","wait":".line","items":["luban"]}
+]

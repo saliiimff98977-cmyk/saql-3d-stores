@@ -1,0 +1,37 @@
+{
+  "build": "4e7a8cb5796f699b",
+  "mode": "store",
+  "triangles": 71720,
+  "checks": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "stages": [
+        "catalog",
+        "detail",
+        "size",
+        "added",
+        "cart"
+      ],
+      "draws": 18,
+      "hero": true
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "stages": [
+        "catalog",
+        "detail",
+        "size",
+        "added",
+        "cart"
+      ],
+      "draws": 18,
+      "hero": true
+    }
+  ]
+}

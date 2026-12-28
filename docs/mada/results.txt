@@ -1,0 +1,71 @@
+Native asset audit OK: ['hero.png', 'oud.png', 'oud-open.png', 'luban.png', 'luban-open.png', 'ward.png', 'ward-open.png']
+PASS {'build': '4e7a8cb5796f699b', 'mode': 'store', 'triangles': 71720, 'checks': [{'viewport': [1440, 900], 'stages': ['catalog', 'detail', 'size', 'added', 'cart'], 'draws': 18, 'hero': True}, {'viewport': [390, 844], 'stages': ['catalog', 'detail', 'size', 'added', 'cart'], 'draws': 18, 'hero': True}]}
+PASS desktop: WebGL 2 live
+PASS desktop: no horizontal overflow
+PASS desktop: Arabic fonts loaded
+PASS rotate by mouse drag changes the render
+PASS drag does not toggle the cap
+PASS closed bottle is fully inside the stage  [{'left': 553, 'right': 884, 'top': 129.21875, 'bottom': 713.21875, 'stageW': 1440, 'stageH': 900}]
+PASS zoom in enlarges the bottle  [x1.30]
+PASS zoom is capped
+PASS tap on bottle opens the cap
+PASS open cap stays inside the stage  [46.921875]
+PASS cap closes again
+PASS exploded view fits the stage  [{'left': 617, 'right': 820, 'top': 71.484375, 'bottom': 721.484375, 'stageW': 1440, 'stageH': 900}]
+PASS part "cap": highlighted and described
+PASS part "head": highlighted and described
+PASS part "collar": highlighted and described
+PASS part "tube": highlighted and described
+PASS part "body": highlighted and described
+PASS part "heel": highlighted and described
+PASS each part gives a different close-up
+PASS reassembly returns to closed bottle
+PASS oud: price and theme follow the choice
+PASS luban: price and theme follow the choice
+PASS ward: price and theme follow the choice
+PASS three scents render three different bottles
+PASS keyboard: arrow rotates
+PASS keyboard: space opens the cap
+PASS keyboard: Home resets
+PASS keyboard: scent radios move (RTL, wraps)
+PASS 50 ml looks smaller than 100 ml  [0.84]
+PASS 50 ml price
+PASS badge counts units
+PASS toast announces the addition
+PASS two cart lines for two combinations
+PASS total 2×28.500 + 34.500 = 91.500  [91.500 ر.ع.]
+PASS plus: total 120.000, 4 units
+PASS minus: total back to 91.500
+PASS quantity floor: minus disabled at 1
+PASS cart survives reload
+PASS remove line: 34.500, 1 unit
+PASS review states that nothing is sent or paid
+PASS empty cart state
+PASS tampered storage is filtered
+PASS quantity ceiling is 9
+PASS context lost: C++ still image shown
+PASS context restored: live view returns
+PASS desktop: no errors, no network requests
+PASS mobile 390: no horizontal overflow
+PASS mobile: price and add are on the first screen
+PASS mobile: scent picker is on the first screen above the buy bar  [{'x': 260, 'y': 537.734375, 'width': 114, 'height': 90.15625}]
+PASS mobile: tap targets are at least 36px
+PASS touch: horizontal swipe rotates
+PASS touch: vertical swipe on the bottle scrolls the page  [427]
+PASS touch: pinch zooms in
+PASS touch: pinch does not toggle the cap
+PASS touch: tap opens the cap
+PASS mobile: lifted cap stays below the header  [60]
+PASS mobile: exploded view fits  [{'left': 145.46640240147784, 'right': 243.443773091133, 'top': 20.342595443349754, 'bottom': 334.2700892857143, 'stageW': 390, 'stageH': 354.46875}]
+PASS mobile: add updates badge
+PASS mobile: cart shows ward 50 at 24.500
+PASS mobile cart: no horizontal overflow
+PASS mobile: no errors, no network requests
+PASS no WebGL: still image and notice
+PASS no WebGL: 3D-only tools hidden
+PASS no WebGL: open cap still works
+PASS no WebGL: purchase still works
+PASS no WebGL: no page errors
+PASS reduced motion: state changes without animation
+
+67/67 checks passed

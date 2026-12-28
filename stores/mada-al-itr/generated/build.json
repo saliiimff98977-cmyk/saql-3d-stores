@@ -1,0 +1,126 @@
+{
+  "input": "product.cpp",
+  "compiler": "c++",
+  "build": "4e7a8cb5796f699b",
+  "parts": [
+    "body_luban",
+    "body_oud",
+    "body_ward",
+    "capin_luban",
+    "capin_oud",
+    "capin_ward",
+    "capring_luban",
+    "capring_oud",
+    "capring_ward",
+    "capside_luban",
+    "capside_oud",
+    "capside_ward",
+    "captop_oud",
+    "captop_ward",
+    "collar",
+    "head",
+    "heel_luban",
+    "heel_oud",
+    "heel_ward",
+    "line2_luban",
+    "line2_oud",
+    "line2_ward",
+    "line3_luban",
+    "line3_oud",
+    "line3_ward",
+    "line_luban",
+    "line_oud",
+    "line_ward",
+    "nozzle",
+    "nozzlering",
+    "ring1_luban",
+    "ring1_oud",
+    "ring1_ward",
+    "ring2_luban",
+    "ring2_oud",
+    "ring2_ward",
+    "stem",
+    "sun_luban",
+    "sun_oud",
+    "sun_ward",
+    "tube"
+  ],
+  "vertices": 39418,
+  "triangles": 71720,
+  "assets": {
+    "hero.png": {
+      "sha256": "0dcfa7bba3a5c88aef1b60aebc130b0c491cdf954070eda11c97ae0de590390e",
+      "size": [
+        1024,
+        1024
+      ],
+      "view": "hero",
+      "renderer": "engine/render.cpp"
+    },
+    "oud.png": {
+      "sha256": "8ae5aba67f4fda464f8c441538baabf318abc46f9eb963fb126dfa7c40239507",
+      "size": [
+        640,
+        640
+      ],
+      "view": "oud",
+      "renderer": "engine/render.cpp"
+    },
+    "oud-open.png": {
+      "sha256": "ef8438ff1a0eea8a133b280982e9a81752f383669187cb0333d0cfbe877db849",
+      "size": [
+        640,
+        640
+      ],
+      "view": "oud-open",
+      "renderer": "engine/render.cpp"
+    },
+    "luban.png": {
+      "sha256": "0c6fcc92ed507a6726951cfe3e34ed86b95fe17f785462f87e3cc8bc22fccebf",
+      "size": [
+        640,
+        640
+      ],
+      "view": "luban",
+      "renderer": "engine/render.cpp"
+    },
+    "luban-open.png": {
+      "sha256": "07f5d92f6bc514ec23881ec436d4d13bac2e539a5d310563a5e5ce9773711f73",
+      "size": [
+        640,
+        640
+      ],
+      "view": "luban-open",
+      "renderer": "engine/render.cpp"
+    },
+    "ward.png": {
+      "sha256": "bc29c580e124455d1e33ee8744686be15c1f721cdae42e004a88b292dff19e50",
+      "size": [
+        640,
+        640
+      ],
+      "view": "ward",
+      "renderer": "engine/render.cpp"
+    },
+    "ward-open.png": {
+      "sha256": "da60d8f2b2ebc3336802b0da2cac476b1446a4fecb8355409f1a38d7f279d92c",
+      "size": [
+        640,
+        640
+      ],
+      "view": "ward-open",
+      "renderer": "engine/render.cpp"
+    }
+  },
+  "sources": {
+    "product.cpp": "4a7d6215b35a441274ed1ae4269cf713b95887bed54ae5e9302ee8da81ee822e",
+    "views.json": "be2c07f978d753918bc271563b1e74e686d4415b05d0ba61e6a82739a005a2cb",
+    "engine/saql.hpp": "bd52d7d306eecd68bed6852d339736e5ca13988a502ab4a73f8c55cea2871a83",
+    "engine/render.cpp": "14c4035b5c69cc58b00f04219d2d71a3266e6e2f5ca09b0621c66aa8361ce7d3",
+    "engine/viewer.js": "32aee363daddcb47f6f6e13eeed034078e03aaa7ce9ed90493a483aeb083a251",
+    "native.py": "d605d42393eba8ebeff91f37c6443b6cc54d08e90d21f237735cb50b2f6a6528",
+    "build.py": "653885eed34462c98b9bb892a7b1ebc9527796005c1e3e6dcdaff11c057fc3c0",
+    "limits.py": "8e8b5562848cde334b96540289594fe1a7dd5fb3730af15ab0a410f15cb26569",
+    "generated/scene.js": "b132ef0cc99a29467b1b67d486b8b7f5fd906dbf5686fbdbd3ee539c43b352ca"
+  }
+}

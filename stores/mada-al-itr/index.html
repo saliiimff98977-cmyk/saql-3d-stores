@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-scent="oud">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مَدى العطر · متجر تجريبي</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#shop">
+    <svg viewBox="0 0 40 24" width="40" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round">
+      <path d="M13 15a7 7 0 0 1 14 0M8 14a12 12 0 0 1 24 0" stroke-width="1.6"/><path d="M2 17h36M11 20.5h18M17 23h6" stroke-width="1.6"/>
+    </svg>
+    <span>مَدى العطر</span>
+  </a>
+  <a class="cartlink" id="cartlink" href="#cart">السلة <b id="count">0</b></a>
+</header>
+
+<main id="shop">
+  <section class="hero" aria-label="المنتج">
+    <div class="stage" id="stage">
+      <p class="backword" aria-hidden="true">مدى</p>
+      <div class="horizon" id="horizon" aria-hidden="true"></div>
+      <div class="shadow" id="shadow" aria-hidden="true"></div>
+      <canvas id="bottle" tabindex="0" role="application" aria-label="قنينة مدى ثلاثية الأبعاد" aria-describedby="keys"></canvas>
+      <img class="fallback" id="fallback" data-saql-view="hero" src="generated/hero.png" alt="قنينة مدى، عود وعنبر، مغلقة">
+      <p class="keys" id="keys">الأسهم للتدوير، علامتا + و− للتكبير، المسافة لفتح الغطاء، Home للعودة.</p>
+    </div>
+
+    <div class="tools" id="tools">
+      <p class="hint" id="hint">اسحب للتدوير، وانقر القنينة لرفع الغطاء</p>
+      <div class="toolrow" role="group" aria-label="أدوات القنينة">
+        <button type="button" id="capbtn" aria-pressed="false">افتح الغطاء</button>
+        <button type="button" id="explode" class="live" aria-pressed="false">فكّك الأجزاء</button>
+        <span class="zoom live" role="group" aria-label="التكبير">
+          <button type="button" id="zoomout" aria-label="تصغير">−</button>
+          <button type="button" id="zoomin" aria-label="تكبير">+</button>
+        </span>
+        <button type="button" id="reset" class="live">إعادة</button>
+      </div>
+      <div class="parts" id="parts" role="group" aria-label="استكشف جزءاً" hidden>
+        <button type="button" data-part="cap" aria-pressed="false">الغطاء</button>
+        <button type="button" data-part="head" aria-pressed="false">رأس الرذاذ</button>
+        <button type="button" data-part="collar" aria-pressed="false">الطوق</button>
+        <button type="button" data-part="tube" aria-pressed="false">أنبوب السحب</button>
+        <button type="button" data-part="body" aria-pressed="false">الزجاج</button>
+        <button type="button" data-part="heel" aria-pressed="false">القاعدة</button>
+      </div>
+      <p class="partnote" id="partnote" role="status"></p>
+    </div>
+
+    <div class="story">
+      <p class="when" id="when">أفق المغيب</p>
+      <h1 id="title">عود وعنبر</h1>
+      <p class="desc" id="desc">دفء الخشب حين تبرد الرمال. يبدأ بالزعفران، ثم يستقر على العود والعنبر.</p>
+      <div class="scents" role="radiogroup" aria-label="اختر الرائحة">
+        <button type="button" role="radio" id="s-oud" data-scent="oud" aria-checked="true">
+          <img data-saql-view="oud" src="generated/oud.png" alt=""><span>عود وعنبر</span></button>
+        <button type="button" role="radio" id="s-luban" data-scent="luban" aria-checked="false" tabindex="-1">
+          <img data-saql-view="luban" src="generated/luban.png" alt=""><span>لبان</span></button>
+        <button type="button" role="radio" id="s-ward" data-scent="ward" aria-checked="false" tabindex="-1">
+          <img data-saql-view="ward" src="generated/ward.png" alt=""><span>ورد</span></button>
+      </div>
+      <dl class="notes">
+        <div><dt>البداية</dt><dd id="n1">زعفران وهيل</dd></div>
+        <div><dt>القلب</dt><dd id="n2">عود وجلد ناعم</dd></div>
+        <div><dt>الأثر</dt><dd id="n3">عنبر وصندل</dd></div>
+      </dl>
+    </div>
+
+    <div class="buy">
+      <p class="look" id="look">زجاج داكن بثمانية أوجه، وغطاء بلون الخشب تطوّقه حلقة نحاسية.</p>
+      <fieldset class="sizes">
+        <legend>الحجم</legend>
+        <label><input type="radio" name="size" value="50"><span>50 مل<bdi id="p50"></bdi></span></label>
+        <label><input type="radio" name="size" value="100" checked><span>100 مل<bdi id="p100"></bdi></span></label>
+      </fieldset>
+      <div class="buybar">
+        <p class="price"><bdi id="price"></bdi><small id="pricefor"></small></p>
+        <button type="button" id="add">أضف إلى السلة</button>
+      </div>
+      <p class="demo">علامة ومنتج تجريبيان. الأسعار والمكوّنات للعرض فقط، ولا يوجد دفع.</p>
+    </div>
+  </section>
+
+  <section class="cart" id="cart" aria-labelledby="carth">
+    <h2 id="carth">سلتك</h2>
+    <p class="empty" id="empty">السلة فارغة. اختر رائحة وحجماً، ثم أضفها. <a href="#shop">عُد إلى القنينة</a></p>
+    <ul id="lines"></ul>
+    <div class="sum" id="sum" hidden>
+      <p><span id="units"></span><strong>الإجمالي <bdi id="total"></bdi></strong></p>
+      <button type="button" id="review">راجع الطلب التجريبي</button>
+      <div class="review" id="reviewbox" role="status" hidden></div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toasttext"></span> <a href="#cart">عرض السلة</a></div>
+
+<script src="generated/scene.js"></script>
+<script src="engine/viewer.js"></script>
+<script src="store.js"></script>
+</body>
+</html>
