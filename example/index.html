@@ -8,48 +8,103 @@
   body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f3efe8;color:#1f2a3d}
   main{max-width:960px;margin:auto;padding:24px}
   h1{margin:.2em 0}
-  canvas{width:100%;height:60vh;display:block;touch-action:none;cursor:grab}
+  canvas{width:100%;height:60vh;display:block;touch-action:pan-y;cursor:grab}
+  canvas:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #b32351;outline-offset:3px}
+  .note{margin:0;font-size:.9em}
+  .note:not(:empty){margin:.4em 0}
+  .keys{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;font-size:.9em}
+  canvas:focus-visible+.keys{position:static;width:auto;height:auto;clip-path:none}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   button{font:inherit;padding:8px 16px;border-radius:999px;border:2px solid #1f2a3d;background:#fff;cursor:pointer}
   button[aria-pressed="true"]{background:#1f2a3d;color:#fff}
   img.fallback{width:100%;max-width:520px;display:none;margin:auto}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <main>
   <h1>أباجورة</h1>
-  <p>اسحب لتدوير الأباجورة، واختر لون الغطاء، ثم افتحها.</p>
-  <canvas id="product" aria-label="أباجورة ثلاثية الأبعاد"></canvas>
-  <img class="fallback" src="generated/hero.png" alt="أباجورة مصيّرة بـ C++">
-  <div class="row">
-    <button data-color="0xE8D9B5" aria-pressed="true">كريمي</button>
-    <button data-color="0x216353">أخضر</button>
-    <button data-color="0xB32351">قرمزي</button>
-    <label>فتح <input id="open" type="range" min="0" max="1" step="0.01" value="0"></label>
+  <p id="hint">اسحب لتدوير الأباجورة، واختر لون الغطاء، ثم افتحها.</p>
+  <canvas id="product" tabindex="0" role="application" aria-label="أباجورة ثلاثية الأبعاد قابلة للتدوير" aria-describedby="hint keys"></canvas>
+  <p class="keys" id="keys">بلوحة المفاتيح: الأسهم للتدوير، المسافة للفتح والإغلاق، وHome للوضع الأول.</p>
+  <img class="fallback" id="fallback" data-saql-view="hero" src="generated/hero.png" alt="أباجورة، الغطاء كريمي، مغلقة">
+  <p class="note" id="note" role="status"></p>
+  <div class="row" role="group" aria-label="خيارات الأباجورة">
+    <button type="button" id="cream" data-color="0xE8D9B5" data-name="كريمي" aria-pressed="true" aria-label="لون الغطاء: كريمي">كريمي</button>
+    <button type="button" id="green" data-color="0x216353" data-name="أخضر" aria-pressed="false" aria-label="لون الغطاء: أخضر">أخضر</button>
+    <button type="button" id="crimson" data-color="0xB32351" data-name="قرمزي" aria-pressed="false" aria-label="لون الغطاء: قرمزي">قرمزي</button>
+    <label>فتح <input id="open" type="range" min="0" max="1" step="0.01" value="0" aria-label="فتح الأباجورة"></label>
   </div>
 </main>
 <script src="generated/scene.js"></script>
 <script src="engine/viewer.js"></script>
 <script>
 const canvas = document.querySelector('#product');
-let view = null, yaw = .3, shade = 0xE8D9B5;
-try { view = saql(canvas); } catch (e) {
-  canvas.style.display = 'none';
-  document.querySelector('.fallback').style.display = 'block';
-}
+const fallback = document.querySelector('#fallback');
+const note = document.querySelector('#note');
 const open = document.querySelector('#open');
-function draw(){ if (view) view.draw({yaw, pitch: .12, distance: 4.2, progress: +open.value, colors: {shade}}); }
+// صور C++ لكل لون وحالة، للعرض عند تعذّر WebGL 2.
+const renders = {
+  cream:   [['hero', 'generated/hero.png'], ['cream-open', 'generated/cream-open.png']],
+  green:   [['green', 'generated/green.png'], ['green-open', 'generated/green-open.png']],
+  crimson: [['crimson', 'generated/crimson.png'], ['crimson-open', 'generated/crimson-open.png']]
+};
+const home = .3;
+let view = null, yaw = home, shade = 0xE8D9B5, choice = document.querySelector('#cream');
+
+function showLive(live) {
+  canvas.style.display = live ? '' : 'none';
+  fallback.style.display = live ? 'none' : 'block';
+  document.querySelector('#keys').hidden = !live;
+  // الصور الثابتة تغطي حالتين فقط: مغلقة ومفتوحة.
+  if (!live) open.value = Math.round(+open.value);
+  open.step = live ? '0.01' : '1';
+  note.textContent = live ? '' : 'العرض ثلاثي الأبعاد غير متاح: تظهر صورة ثابتة للون المختار، مغلقة أو مفتوحة، دون تدوير أو فتح جزئي.';
+}
+function draw() {
+  const amount = +open.value, state = amount >= .5 ? 1 : 0;
+  const [name, src] = renders[choice.id][state];
+  fallback.dataset.saqlView = name;
+  if (fallback.getAttribute('src') !== src) fallback.src = src;
+  fallback.alt = 'أباجورة، الغطاء ' + choice.dataset.name + (state ? '، مفتوحة' : '، مغلقة');
+  open.setAttribute('aria-valuetext', amount === 0 ? 'مغلقة' : amount === 1 ? 'مفتوحة' : 'مفتوحة ' + Math.round(amount * 100) + '٪');
+  if (view) view.draw({yaw, pitch: .12, distance: 4.2, progress: amount, colors: {shade}});
+}
+
+try { view = saql(canvas); } catch (e) { console.warn(e); }
+showLive(!!view);
+canvas.addEventListener('webglcontextlost', () => { showLive(false); draw(); });
+canvas.addEventListener('webglcontextrestored', () => { if (view && !view.lost()) { showLive(true); draw(); } });
+
 open.oninput = draw;
 document.querySelectorAll('button[data-color]').forEach(b => b.onclick = () => {
+  choice = b;
   shade = Number(b.dataset.color);
   document.querySelectorAll('button[data-color]').forEach(x => x.setAttribute('aria-pressed', x === b));
   draw();
 });
+
 let drag = null;
-canvas.onpointerdown = e => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); };
-canvas.onpointermove = e => { if (drag !== null) { yaw += (e.clientX - drag) / 150; drag = e.clientX; draw(); } };
-canvas.onpointerup = () => drag = null;
-addEventListener('keydown', e => { if (e.key === 'ArrowLeft') yaw -= .2; if (e.key === 'ArrowRight') yaw += .2; draw(); });
+const release = e => { if (drag && e.pointerId === drag.id) drag = null; };
+canvas.onpointerdown = e => {
+  if (!e.isPrimary || e.button !== 0) return;
+  drag = {id: e.pointerId, x: e.clientX};
+  canvas.setPointerCapture(e.pointerId);
+};
+canvas.onpointermove = e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  yaw += (e.clientX - drag.x) / 150; drag.x = e.clientX; draw();
+};
+canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = release;
+canvas.onkeydown = e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'ArrowLeft') yaw -= .2;
+  else if (e.key === 'ArrowRight') yaw += .2;
+  else if (e.key === ' ') open.value = +open.value >= .5 ? 0 : 1;
+  else if (e.key === 'Home') { yaw = home; open.value = 0; }
+  else return;
+  e.preventDefault(); draw();
+};
 addEventListener('resize', draw);
 draw();
 </script>

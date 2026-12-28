@@ -10,8 +10,9 @@
 
 هذا المستودع هو ما وعدناكم به في الحلقة:
 
-- حزمة السكيل «صَقْل» كما أرفقناها لـ Codex في الحلقة: [`SAQL-CPP-ONLY-NO-IMAGEGEN.zip`](SAQL-CPP-ONLY-NO-IMAGEGEN.zip).
-- الملفات نفسها مفتوحة في المجلد [`skill/`](skill/) لتقرأها قبل أن تستخدمها.
+- حزمة السكيل «صَقْل» كما أرفقناها لـ Codex في الحلقة: [`SAQL-CPP-ONLY-NO-IMAGEGEN.zip`](SAQL-CPP-ONLY-NO-IMAGEGEN.zip). هذه **نسخة تاريخية** لا تحتوي الإصلاحات اللاحقة.
+- النسخة الحالية المطوَّرة في المجلد [`skill/`](skill/)، وهي **تختلف عن ملف ZIP**. لتعبئتها: `python tools/package_skill.py` (الناتج `dist/saql-skill.zip`).
+- [`ROADMAP.md`](ROADMAP.md) خارطة الطريق، و[`docs/BASELINE.md`](docs/BASELINE.md) خط الأساس.
 - مثال صغير جاهز للتجربة على جهازك: أباجورة من ثلاثة أسطح في المجلد [`example/`](example/).
 - روابط المتاجر الخمسة من الحلقة لتجرّبها بنفسك.
 
@@ -65,7 +66,7 @@
 
 <p align="center"><img src="images/codex.jpg" alt="نرفق السكيل في Codex ونكتب متجر أباجورة" width="70%"></p>
 
-1. حمّل الملف [`SAQL-CPP-ONLY-NO-IMAGEGEN.zip`](SAQL-CPP-ONLY-NO-IMAGEGEN.zip) من هذا المستودع.
+1. حمّل الملف [`SAQL-CPP-ONLY-NO-IMAGEGEN.zip`](SAQL-CPP-ONLY-NO-IMAGEGEN.zip) من هذا المستودع (نسخة الحلقة)، أو عبّئ النسخة الحالية كما في أعلى الصفحة.
 2. افتح مشروعًا جديدًا فارغًا في [Codex](https://openai.com/codex/).
 3. أرفق الملف واكتب طلبك، ولو كان كلمتين فقط: «متجر أباجورة».
 4. انتظر حتى ينتهي البناء، ثم افتح المعاينة المحلية وجرّب المتجر.
@@ -122,9 +123,9 @@ python build.py
 python -m http.server 8000
 ```
 
-ثم افتح `http://localhost:8000` في المتصفح. على ويندوز انسخ محتوى `skill` ثم ملفات `example` إلى مجلد جديد بالطريقة التي تفضّلها، وشغّل آخر أمرين.
+ثم افتح `http://localhost:8000` في المتصفح. للفحص الآلي (يحتاج Playwright): `python audit.py` ثم `python verify.py --mode viewer`. على ويندوز انسخ محتوى `skill` ثم ملفات `example` إلى مجلد جديد بالطريقة التي تفضّلها، وشغّل آخر أمرين.
 
-جرّبنا هذا المثال على Linux مع g++ وPython 3: البناء ينتج `generated/hero.png` وصورتين للونين، والصفحة تعمل بـ WebGL 2.
+جرّبنا هذا المثال على Linux مع g++ وPython 3: البناء ينتج `generated/hero.png` وخمس صور لبقية الألوان وحالتي الإغلاق والفتح، والصفحة تعمل بـ WebGL 2.
 
 <a name="notes"></a>
 ## ⚠️ 7. قبل أن تبدأ
@@ -139,12 +140,15 @@ python -m http.server 8000
 
 ```
 saql-3d-stores/
-├── SAQL-CPP-ONLY-NO-IMAGEGEN.zip   الحزمة كما أرفقناها في الحلقة
-├── skill/                          الحزمة نفسها مفتوحة للقراءة
+├── SAQL-CPP-ONLY-NO-IMAGEGEN.zip   نسخة الحلقة التاريخية
+├── ROADMAP.md · docs/BASELINE.md
+├── tests/ · tools/                 اختبارات الانحدار والتعبئة
+├── skill/                          النسخة الحالية من الحزمة
 │   ├── SKILL.md                    تعليمات السكيل
 │   ├── README.md                   دليل المحرّك والتحقق
 │   ├── AGENTS.md · CLAUDE.md · GEMINI.md
 │   ├── build.py · native.py        البناء والتصيير
+│   ├── limits.py · LICENSE
 │   ├── audit.py · verify.py        فحص الأصول والصفحة
 │   ├── engine/                     saql.hpp · render.cpp · viewer.js
 │   ├── references/studio-polish.md
@@ -153,7 +157,7 @@ saql-3d-stores/
 │   └── .claude/skills/saql/        نسخة لـ Claude Code
 ├── example/                        مثال الأباجورة
 │   ├── product.cpp
-│   ├── views.json
+│   ├── views.json · journey.json
 │   └── index.html
 ├── images/
 └── LICENSE

@@ -1,0 +1,22 @@
+{
+  "mode": "viewer",
+  "live": [
+    {"click": "#green", "expect": "changes"},
+    {"set": "#open", "value": "1", "expect": "changes"},
+    {"press": "ArrowLeft", "expect": "same"},
+    {"press": "ArrowLeft", "on": "#product", "expect": "changes"},
+    {"press": "Home", "on": "#product", "expect": "changes"},
+    {"press": "Space", "on": "#product", "expect": "changes"}
+  ],
+  "fallback": {
+    "image": "#fallback",
+    "states": [
+      {"view": "hero"},
+      {"do": [{"set": "#open", "value": "1"}], "view": "cream-open"},
+      {"do": [{"click": "#green"}], "view": "green-open"},
+      {"do": [{"set": "#open", "value": "0"}], "view": "green"},
+      {"do": [{"click": "#crimson"}], "view": "crimson"},
+      {"do": [{"set": "#open", "value": "1"}], "view": "crimson-open"}
+    ]
+  }
+}
