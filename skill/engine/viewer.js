@@ -1,65 +1,127 @@
 // WebGL 2 runtime. The page owns branding, layout, accessible controls and gestures.
 // draw() takes the same colors / parts / omit contract as views.json (native.py).
+// Light, material, tone curve and shadows mirror engine/render.cpp: change both
+// together and run tools/parity.py.
 window.saql = function(canvas, scene=window.SAQL_SCENE) {
   const gl=canvas.getContext("webgl2",{alpha:true,antialias:true});
   if(!gl||gl.isContextLost()||!scene?.parts?.length) throw Error("SAQL needs WebGL 2 and a built scene");
   const ids=new Set(scene.parts.map(p=>p.id));
-  let program,u,meshes,ready=false,last=null,draws=0;
+  const SHADOW=1536; // Same map size as render.cpp.
+  let program,u,depth,du,shadowMap,shadowTarget,meshes,extents=new Map(),ready=false,last=null,draws=0;
   function build(){
-    program=gl.createProgram();
-    function shader(type,body) {
-      const s=gl.createShader(type);
-      gl.shaderSource(s,"#version 300 es\nprecision highp float;\n"+body);
-      gl.compileShader(s);
-      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
-      gl.attachShader(program,s);gl.deleteShader(s);
+    function link(vertex,fragment){
+      const result=gl.createProgram();
+      for(const [type,body] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+        const s=gl.createShader(type);
+        gl.shaderSource(s,"#version 300 es\nprecision highp float;\n"+body.join("\n"));
+        gl.compileShader(s);
+        if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+        gl.attachShader(result,s);gl.deleteShader(s);
+      }
+      gl.linkProgram(result);
+      if(!gl.getProgramParameter(result,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(result));
+      return result;
     }
-    shader(gl.VERTEX_SHADER,[
-      "layout(location=0) in vec3 position; layout(location=1) in vec3 normal;",
-      "uniform vec3 pivot,travel,axis; uniform float angle,t,yaw,pitch,distanceZ,aspect;",
-      "out vec3 N; out vec3 V;",
+    function locations(target,names){
+      return Object.fromEntries(names.split(" ").map(k=>[k,gl.getUniformLocation(target,k)]));
+    }
+    // Shared by both passes: rigid part motion, then the camera orbit.
+    const motion=[
+      "layout(location=0) in vec3 position; layout(location=1) in vec3 normal; layout(location=2) in vec2 detail;",
+      "uniform vec3 pivot,travel,axis; uniform float angle,t,yaw,pitch;",
       "vec3 rot(vec3 v,vec3 a,float r){return v*cos(r)+cross(a,v)*sin(r)+a*dot(a,v)*(1.-cos(r));}",
       "vec3 orbit(vec3 v){return rot(rot(v,vec3(0,1,0),yaw),vec3(1,0,0),pitch);}",
+      "vec3 place(){return orbit(rot(position-pivot,axis,angle*t)+pivot+travel*t);}"
+    ];
+    // The key light is fixed relative to the camera, as in render.cpp.
+    const light=[
+      "const vec3 KEY=normalize(vec3(-.72,1.,.75));",
+      "const vec3 AXIS_X=normalize(cross(vec3(0,1,0),KEY));",
+      "const vec3 UP=cross(KEY,AXIS_X);"
+    ];
+    program=link([...motion,
+      "uniform float distanceZ,aspect;",
+      "out vec3 N; out vec3 P; out vec2 D;",
       "void main(){",
-      " vec3 p=orbit(rot(position-pivot,axis,angle*t)+pivot+travel*t);",
-      " N=orbit(rot(normal,axis,angle*t)); V=vec3(0,0,distanceZ)-p;",
-      " gl_Position=vec4(2.6*p.x/aspect,2.6*p.y,1.002*V.z-.2002,V.z);",
+      " P=place(); N=orbit(rot(normal,axis,angle*t)); D=detail;",
+      " float z=distanceZ-P.z;",
+      " gl_Position=vec4(2.6*P.x/aspect,2.6*P.y,1.002*z-.2002,z);",
       "}"
-    ].join("\n"));
-    shader(gl.FRAGMENT_SHADER,[
-      "in vec3 N; in vec3 V; out vec4 frag;",
-      "uniform vec3 base; uniform float rough,metal;",
+    ],[
+      "precision highp sampler2D;",
+      "in vec3 N; in vec3 P; in vec2 D; out vec4 frag;",
+      "uniform vec3 base; uniform float rough,metal,distanceZ,extent;",
+      "uniform sampler2D shadowMap;",
+      ...light,
+      "float visibility(vec3 p,float cosine){",
+      " float scale=.485*"+SHADOW+".0/extent;",
+      " vec2 q="+SHADOW+".0*.5+scale*vec2(dot(p,AXIS_X),dot(p,UP));",
+      " float bias=(1.35+3.*(1.-abs(cosine)))/scale, depth=dot(p,KEY), lit=0.;",
+      " for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){",
+      "  ivec2 at=ivec2(int(q.x)+i,int(q.y)+j);",
+      "  if(any(lessThan(at,ivec2(0)))||any(greaterThanEqual(at,ivec2("+SHADOW+")))) lit+=1.;",
+      "  else if((1.-2.*texelFetch(shadowMap,at,0).r)*extent<depth+bias) lit+=1.;",
+      " }",
+      " return lit/25.;",
+      "}",
       "void main(){",
-      " vec3 n=normalize(gl_FrontFacing?N:-N), v=normalize(V), r=reflect(-v,n);",
+      " vec3 v=normalize(vec3(0,0,distanceZ)-P), n=normalize(N);",
+      " if(dot(n,v)<0.) n=-n;",
+      " vec3 r=n*(2.*dot(v,n))-v;",
       " vec3 albedo=pow(base,vec3(2.2));",
-      " float key=max(0.,dot(n,normalize(vec3(-.7,1.,.6))));",
-      " float fill=.30+.16*n.y+.16*n.x;",
-      " float band=pow(max(0.,dot(r,normalize(vec3(-.7,.85,.45)))),mix(95.,3.,rough));",
-      " float rim=pow(max(0.,dot(r,normalize(vec3(.86,.3,-.4)))),mix(44.,2.,rough));",
-      " vec3 f0=mix(vec3(.042),albedo,metal);",
-      " vec3 F=f0+(1.-f0)*pow(1.-clamp(dot(n,v),0.,1.),5.);",
-      " vec3 c=albedo*(1.-metal)*(fill+.85*key)+F*(.25+.18*r.y+(5.*band+2.*rim)*(1.-.78*rough));",
-      " frag=vec4(pow(max(c,vec3(0.))/(1.+.32*max(c,vec3(0.))),vec3(1./2.2)),1.);",
+      " float nv=clamp(dot(n,v),0.,1.), k=dot(n,KEY), seen=visibility(P,k);",
+      " float ao=D.x, tint=D.y;",
+      " float soft=.425+.115*n.y+.14*n.z+.075*n.x, wrap=.22*rough*(1.-metal);",
+      " float diffuse=(soft+wrap+.76*clamp(k*.75+.25,0.,1.)*(.38+.62*seen))*(.61+.39*ao)*tint;",
+      " float gloss=pow(clamp(dot(r,KEY),0.,1.),4.+112.*(1.-rough)*(1.-rough));",
+      " float edge=pow(clamp(dot(r,normalize(vec3(.8,.46,-.39))),0.,1.),3.+46.*(1.-rough)*(1.-rough));",
+      " float spec=(.26+.15*r.y+(5.*gloss*seen+2.25*edge)*(1.-.78*rough))*(.4+.6*ao);",
+      " vec3 f0=mix(vec3(.036),albedo,metal);",
+      " vec3 c=albedo*diffuse*(1.-metal)*vec3(1.03,1.,.986)+(f0+(1.-f0)*pow(1.-nv,5.))*.85*spec;",
+      " c=mix(c,1.-.24*exp(-4.166667*(c-.76)),step(.76,c));", // Highlight shoulder.
+      " frag=vec4(pow(max(c,vec3(0.)),vec3(1./2.2)),1.);",
       "}"
-    ].join("\n"));
-    gl.linkProgram(program);
-    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
-    u={};
-    for(const k of "pivot travel axis angle t yaw pitch distanceZ aspect base rough metal".split(" "))
-      u[k]=gl.getUniformLocation(program,k);
+    ]);
+    depth=link([...motion,
+      "uniform float extent;",
+      ...light,
+      "void main(){",
+      " vec3 p=place();",
+      " gl_Position=vec4(.97*dot(p,AXIS_X)/extent,.97*dot(p,UP)/extent,-dot(p,KEY)/extent,1.);",
+      "}"
+    ],["void main(){}"]);
+    u=locations(program,"pivot travel axis angle t yaw pitch distanceZ aspect base rough metal extent shadowMap");
+    du=locations(depth,"pivot travel axis angle t yaw pitch extent");
+    shadowMap=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,shadowMap);
+    gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SHADOW,SHADOW);
+    for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
+    shadowTarget=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shadowTarget);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shadowMap,0);
+    gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw Error("SAQL shadow map unavailable");
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     meshes=scene.parts.map(p=>{
       const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+      const buffers=[];
       function upload(target,data) {
         const buffer=gl.createBuffer();gl.bindBuffer(target,buffer);
-        gl.bufferData(target,data,gl.STATIC_DRAW);return buffer;
+        gl.bufferData(target,data,gl.STATIC_DRAW);buffers.push(buffer);
       }
-      const vb=upload(gl.ARRAY_BUFFER,new Float32Array(p.vertices));
-      const ib=upload(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(p.indices));
+      upload(gl.ARRAY_BUFFER,new Float32Array(p.vertices));
       for(let i=0;i<2;i++){
         gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12);
       }
-      return {p,vao,vb,ib};
+      // Optional per-vertex [AO, tint, u, v], scaled as native.py does.
+      if(p.detail){
+        upload(gl.ARRAY_BUFFER,Float32Array.from({length:p.vertices.length/3},(_,i)=>i%2?p.detail[i*2-1]/180:p.detail[i*2]/255));
+        gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,0,0);
+      }
+      upload(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(p.indices));
+      return {p,vao,buffers};
     });
+    gl.bindVertexArray(null);
+    gl.vertexAttrib2f(2,1,1); // Parts without detail: no occlusion, no tint.
+    extents=new Map();
     ready=true;
   }
   function color(value){
@@ -69,6 +131,22 @@ window.saql = function(canvas, scene=window.SAQL_SCENE) {
   }
   function known(names){
     for(const id of names) if(!ids.has(id)) throw Error("SAQL unknown mesh id "+id);
+  }
+  // Largest distance from the origin after part motion; sizes the shadow map.
+  function extentOf(p,t){
+    const cached=extents.get(p);
+    if(cached&&cached.t===t) return cached.value;
+    const c=Math.cos(p.angle*t),s=Math.sin(p.angle*t),[ax,ay,az]=p.axis,v=p.vertices;
+    let value=0;
+    for(let i=0;i<v.length;i+=6){
+      const x=v[i]-p.pivot[0],y=v[i+1]-p.pivot[1],z=v[i+2]-p.pivot[2],along=(ax*x+ay*y+az*z)*(1-c);
+      value=Math.max(value,Math.hypot(
+        x*c+(ay*z-az*y)*s+ax*along+p.pivot[0]+p.travel[0]*t,
+        y*c+(az*x-ax*z)*s+ay*along+p.pivot[1]+p.travel[1]*t,
+        z*c+(ax*y-ay*x)*s+az*along+p.pivot[2]+p.travel[2]*t));
+    }
+    extents.set(p,{t,value});
+    return value;
   }
   function draw(options={}){
     const {yaw=0,pitch=0,distance=4,progress=0,parts={},colors={},omit=[]}=options;
@@ -84,20 +162,34 @@ window.saql = function(canvas, scene=window.SAQL_SCENE) {
     const dpr=Math.min(2,window.devicePixelRatio||1);
     const w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-    gl.viewport(0,0,w,h);gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
+    const shown=meshes.filter(({p})=>!hidden.has(p.id)).map(m=>({...m,t:parts[m.p.id]??progress}));
+    const extent=Math.max(.01,...shown.map(({p,t})=>extentOf(p,t)));
+    function pass(at,material){
+      for(const {p,vao,t} of shown){
+        gl.bindVertexArray(vao);
+        for(const k of ["axis","pivot","travel"]) gl.uniform3fv(at[k],p[k]);
+        gl.uniform1f(at.angle,p.angle);gl.uniform1f(at.t,t);
+        if(material) material(p);
+        gl.drawElements(gl.TRIANGLES,p.indices.length,gl.UNSIGNED_INT,0);
+      }
+    }
+    function frame(at){
+      gl.uniform1f(at.yaw,yaw);gl.uniform1f(at.pitch,pitch);gl.uniform1f(at.extent,extent);
+    }
+    gl.enable(gl.DEPTH_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,shadowTarget);
+    gl.viewport(0,0,SHADOW,SHADOW);gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(depth);frame(du);pass(du);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.viewport(0,0,w,h);gl.useProgram(program);frame(u);
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform1f(u.aspect,w/h);gl.uniform1f(u.distanceZ,distance);
-    gl.uniform1f(u.yaw,yaw);gl.uniform1f(u.pitch,pitch);
-    for(const {p,vao} of meshes){
-      if(hidden.has(p.id)) continue;
-      gl.bindVertexArray(vao);
-      for(const k of ["axis","pivot","travel"]) gl.uniform3fv(u[k],p[k]);
-      for(const k of ["angle","rough","metal"]) gl.uniform1f(u[k],p[k]);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowMap);gl.uniform1i(u.shadowMap,0);
+    pass(u,p=>{
       const c=tint.get(p.id);
       gl.uniform3f(u.base,((c>>16)&255)/255,((c>>8)&255)/255,(c&255)/255);
-      gl.uniform1f(u.t,parts[p.id]??progress);
-      gl.drawElements(gl.TRIANGLES,p.indices.length,gl.UNSIGNED_INT,0);
-    }
+      gl.uniform1f(u.rough,p.rough);gl.uniform1f(u.metal,p.metal);
+    });
     if(!draws && gl.getError()!==gl.NO_ERROR)throw Error("SAQL draw failed");
     canvas.dataset.saqlBuild=scene.build; canvas.dataset.saqlFrames=String(++draws);
     return true;
@@ -115,8 +207,9 @@ window.saql = function(canvas, scene=window.SAQL_SCENE) {
     canvas.removeEventListener("webglcontextlost",onLost);
     canvas.removeEventListener("webglcontextrestored",onRestored);
     ready=false;
-    for(const m of meshes){gl.deleteBuffer(m.vb);gl.deleteBuffer(m.ib);gl.deleteVertexArray(m.vao);}
-    gl.deleteProgram(program);
+    for(const m of meshes){for(const b of m.buffers)gl.deleteBuffer(b);gl.deleteVertexArray(m.vao);}
+    gl.deleteFramebuffer(shadowTarget);gl.deleteTexture(shadowMap);
+    gl.deleteProgram(program);gl.deleteProgram(depth);
   }
   return {draw,dispose,lost:()=>!ready||gl.isContextLost()};
 };

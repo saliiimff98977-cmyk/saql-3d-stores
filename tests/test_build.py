@@ -5,11 +5,14 @@ def drop_variant(views):
     del views['crimson']
 
 class Publishing(Project):
+    def drop_crimson_references(self):  # The page uses it as a fallback and as a swatch.
+        self.write('index.html', self.read('index.html').replace('generated/crimson.png', 'generated/hero.png'))
+
     def test_removed_view_is_deleted_and_unknown_files_are_kept(self):
         self.write('generated/notes.txt', 'mine')
         self.write('mine.txt', 'mine')
         self.views(drop_variant)
-        self.edit('index.html', "['crimson', 'generated/crimson.png']", "['hero', 'generated/hero.png']")
+        self.drop_crimson_references()
         self.passes('build.py')
         self.assertFalse((self.root / 'generated/crimson.png').exists())
         self.assertEqual(self.read('generated/notes.txt'), 'mine')
@@ -21,7 +24,7 @@ class Publishing(Project):
         self.views(drop_variant)
         self.assertIn('left in place', self.passes('build.py'))
         self.assertTrue((self.root / 'generated/crimson.png').exists())
-        self.edit('index.html', "['crimson', 'generated/crimson.png']", "['hero', 'generated/hero.png']")
+        self.drop_crimson_references()
         self.fails('audit.py', reason='untracked image')
 
     def test_unknown_png_is_never_deleted(self):
