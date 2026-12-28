@@ -31,7 +31,7 @@ window.saql = function(canvas, scene=window.SAQL_SCENE) {
       "uniform vec3 pivot,travel,axis; uniform float angle,t,yaw,pitch;",
       "vec3 rot(vec3 v,vec3 a,float r){return v*cos(r)+cross(a,v)*sin(r)+a*dot(a,v)*(1.-cos(r));}",
       "vec3 orbit(vec3 v){return rot(rot(v,vec3(0,1,0),yaw),vec3(1,0,0),pitch);}",
-      "vec3 place(){return orbit(rot(position-pivot,axis,angle*t)+pivot+travel*t);}"
+      "vec3 place(){return orbit(rot(position-pivot,axis,angle)+pivot+travel*t);}"
     ];
     // The key light is fixed relative to the camera, as in render.cpp.
     const light=[
@@ -40,17 +40,17 @@ window.saql = function(canvas, scene=window.SAQL_SCENE) {
       "const vec3 UP=cross(KEY,AXIS_X);"
     ];
     program=link([...motion,
-      "uniform float distanceZ,aspect;",
+      "uniform float distanceZ,aspect,pan;",
       "out vec3 N; out vec3 P; out vec2 D;",
       "void main(){",
-      " P=place(); N=orbit(rot(normal,axis,angle*t)); D=detail;",
+      " P=place(); N=orbit(rot(normal,axis,angle)); D=detail;",
       " float z=distanceZ-P.z;",
-      " gl_Position=vec4(2.6*P.x/aspect,2.6*P.y,1.002*z-.2002,z);",
+      " gl_Position=vec4(2.6*P.x/aspect,2.6*(P.y+pan),1.002*z-.2002,z);",
       "}"
     ],[
       "precision highp sampler2D;",
       "in vec3 N; in vec3 P; in vec2 D; out vec4 frag;",
-      "uniform vec3 base; uniform float rough,metal,distanceZ,extent;",
+      "uniform vec3 base; uniform float rough,metal,env,distanceZ,extent,pan;",
       "uniform sampler2D shadowMap;",
       ...light,
       "float visibility(vec3 p,float cosine){",
@@ -64,8 +64,16 @@ window.saql = function(canvas, scene=window.SAQL_SCENE) {
       " }",
       " return lit/25.;",
       "}",
+      "float studio(vec3 r){",
+      " float az=atan(r.x,r.z), soft=.05+.55*rough*rough;",
+      " float tall=smoothstep(-.55-soft,-.55+soft,r.y)*(1.-smoothstep(.78-soft,.78+soft,r.y));",
+      " float wide=(1.-smoothstep(.26-soft,.26+soft,abs(az+.95)))*tall;",
+      " float thin=(1.-smoothstep(.10-soft,.10+soft,abs(az-1.35)))*tall;",
+      " float top=smoothstep(.62-soft,.62+soft,r.y), ground=1.-smoothstep(-.55-soft,-.2+soft,r.y);",
+      " return .14+1.15*wide+.8*thin+.55*top+.2*ground;",
+      "}",
       "void main(){",
-      " vec3 v=normalize(vec3(0,0,distanceZ)-P), n=normalize(N);",
+      " vec3 v=normalize(vec3(0,-pan,distanceZ)-P), n=normalize(N);",
       " if(dot(n,v)<0.) n=-n;",
       " vec3 r=n*(2.*dot(v,n))-v;",
       " vec3 albedo=pow(base,vec3(2.2));",
@@ -77,7 +85,9 @@ window.saql = function(canvas, scene=window.SAQL_SCENE) {
       " float edge=pow(clamp(dot(r,normalize(vec3(.8,.46,-.39))),0.,1.),3.+46.*(1.-rough)*(1.-rough));",
       " float spec=(.26+.15*r.y+(5.*gloss*seen+2.25*edge)*(1.-.78*rough))*(.4+.6*ao);",
       " vec3 f0=mix(vec3(.036),albedo,metal);",
-      " vec3 c=albedo*diffuse*(1.-metal)*vec3(1.03,1.,.986)+(f0+(1.-f0)*pow(1.-nv,5.))*.85*spec;",
+      " vec3 F=f0+(1.-f0)*pow(1.-nv,5.);",
+      " vec3 c=albedo*diffuse*(1.-metal)*vec3(1.03,1.,.986)+F*.85*spec*(1.-.6*env*metal);",
+      " if(env>0.) c+=F*studio(normalize(r))*env*(.4+.6*ao)*tint;",
       " c=mix(c,1.-.24*exp(-4.166667*(c-.76)),step(.76,c));", // Highlight shoulder.
       " frag=vec4(pow(max(c,vec3(0.)),vec3(1./2.2)),1.);",
       "}"
@@ -90,7 +100,7 @@ window.saql = function(canvas, scene=window.SAQL_SCENE) {
       " gl_Position=vec4(.97*dot(p,AXIS_X)/extent,.97*dot(p,UP)/extent,-dot(p,KEY)/extent,1.);",
       "}"
     ],["void main(){}"]);
-    u=locations(program,"pivot travel axis angle t yaw pitch distanceZ aspect base rough metal extent shadowMap");
+    u=locations(program,"pivot travel axis angle t yaw pitch distanceZ aspect base rough metal env pan extent shadowMap");
     du=locations(depth,"pivot travel axis angle t yaw pitch extent");
     shadowMap=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,shadowMap);
     gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SHADOW,SHADOW);
@@ -133,10 +143,10 @@ window.saql = function(canvas, scene=window.SAQL_SCENE) {
     for(const id of names) if(!ids.has(id)) throw Error("SAQL unknown mesh id "+id);
   }
   // Largest distance from the origin after part motion; sizes the shadow map.
-  function extentOf(p,t){
+  function extentOf(p,t,turn){
     const cached=extents.get(p);
-    if(cached&&cached.t===t) return cached.value;
-    const c=Math.cos(p.angle*t),s=Math.sin(p.angle*t),[ax,ay,az]=p.axis,v=p.vertices;
+    if(cached&&cached.t===t&&cached.turn===turn) return cached.value;
+    const c=Math.cos(turn),s=Math.sin(turn),[ax,ay,az]=p.axis,v=p.vertices;
     let value=0;
     for(let i=0;i<v.length;i+=6){
       const x=v[i]-p.pivot[0],y=v[i+1]-p.pivot[1],z=v[i+2]-p.pivot[2],along=(ax*x+ay*y+az*z)*(1-c);
@@ -145,15 +155,15 @@ window.saql = function(canvas, scene=window.SAQL_SCENE) {
         y*c+(az*x-ax*z)*s+ay*along+p.pivot[1]+p.travel[1]*t,
         z*c+(ax*y-ay*x)*s+az*along+p.pivot[2]+p.travel[2]*t));
     }
-    extents.set(p,{t,value});
+    extents.set(p,{t,turn,value});
     return value;
   }
   function draw(options={}){
-    const {yaw=0,pitch=0,distance=4,progress=0,parts={},colors={},omit=[]}=options;
-    if(![yaw,pitch,distance,progress,...Object.values(parts)].every(Number.isFinite))
+    const {yaw=0,pitch=0,distance=4,pan=0,progress=0,parts={},colors={},omit=[],spin={}}=options;
+    if(![yaw,pitch,distance,pan,progress,...Object.values(parts),...Object.values(spin)].every(Number.isFinite))
       throw Error("SAQL camera and progress values must be finite numbers");
     if(!Array.isArray(omit)) throw Error("SAQL omit must be a list of mesh ids");
-    known(omit);known(Object.keys(colors));known(Object.keys(parts));
+    known(omit);known(Object.keys(colors));known(Object.keys(parts));known(Object.keys(spin));
     const hidden=new Set(omit);
     if(hidden.size===ids.size) throw Error("SAQL view omits every part");
     const tint=new Map(scene.parts.map(p=>[p.id,color(colors[p.id]??p.color)]));
@@ -162,13 +172,16 @@ window.saql = function(canvas, scene=window.SAQL_SCENE) {
     const dpr=Math.min(2,window.devicePixelRatio||1);
     const w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-    const shown=meshes.filter(({p})=>!hidden.has(p.id)).map(m=>({...m,t:parts[m.p.id]??progress}));
-    const extent=Math.max(.01,...shown.map(({p,t})=>extentOf(p,t)));
+    const shown=meshes.filter(({p})=>!hidden.has(p.id)).map(m=>{
+      const t=parts[m.p.id]??progress;
+      return {...m,t,turn:m.p.angle*t+(spin[m.p.id]??0)};
+    });
+    const extent=Math.max(.01,...shown.map(({p,t,turn})=>extentOf(p,t,turn)));
     function pass(at,material){
-      for(const {p,vao,t} of shown){
+      for(const {p,vao,t,turn} of shown){
         gl.bindVertexArray(vao);
         for(const k of ["axis","pivot","travel"]) gl.uniform3fv(at[k],p[k]);
-        gl.uniform1f(at.angle,p.angle);gl.uniform1f(at.t,t);
+        gl.uniform1f(at.angle,turn);gl.uniform1f(at.t,t);
         if(material) material(p);
         gl.drawElements(gl.TRIANGLES,p.indices.length,gl.UNSIGNED_INT,0);
       }
@@ -183,12 +196,12 @@ window.saql = function(canvas, scene=window.SAQL_SCENE) {
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     gl.viewport(0,0,w,h);gl.useProgram(program);frame(u);
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.uniform1f(u.aspect,w/h);gl.uniform1f(u.distanceZ,distance);
+    gl.uniform1f(u.aspect,w/h);gl.uniform1f(u.distanceZ,distance);gl.uniform1f(u.pan,pan);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowMap);gl.uniform1i(u.shadowMap,0);
     pass(u,p=>{
       const c=tint.get(p.id);
       gl.uniform3f(u.base,((c>>16)&255)/255,((c>>8)&255)/255,(c&255)/255);
-      gl.uniform1f(u.rough,p.rough);gl.uniform1f(u.metal,p.metal);
+      gl.uniform1f(u.rough,p.rough);gl.uniform1f(u.metal,p.metal);gl.uniform1f(u.env,p.env??0);
     });
     if(!draws && gl.getError()!==gl.NO_ERROR)throw Error("SAQL draw failed");
     canvas.dataset.saqlBuild=scene.build; canvas.dataset.saqlFrames=String(++draws);

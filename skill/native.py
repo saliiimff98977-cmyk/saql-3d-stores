@@ -27,23 +27,23 @@ def render(root,exe,scene,out):
     records={}
     for name,cfg in views.items():
         if not re.fullmatch('[A-Za-z0-9_-]+',name): raise ValueError('View id')
-        unknown=set(cfg)-{'size','yaw','pitch','distance','colors','parts','progress','omit'}
+        unknown=set(cfg)-{'size','yaw','pitch','distance','pan','colors','parts','progress','omit','spin'}
         if unknown: raise ValueError(str(unknown))
         w,h=cfg.get('size',[768,768])
         if not(type(w) is int and type(h) is int and 64<=w<=3072 and 64<=h<=3072): raise ValueError('Size 64..3072')
-        colors=cfg.get('colors',{});transforms=cfg.get('parts',{});omit=cfg.get('omit',[])
-        if not(isinstance(colors,dict) and isinstance(transforms,dict) and isinstance(omit,list)):
+        colors=cfg.get('colors',{});transforms=cfg.get('parts',{});omit=cfg.get('omit',[]);spins=cfg.get('spin',{})
+        if not(isinstance(colors,dict) and isinstance(transforms,dict) and isinstance(spins,dict) and isinstance(omit,list)):
             raise ValueError('colors and parts are objects, omit is a list ('+name+')')
-        if (set(colors)|set(omit)|set(transforms))-ids: raise ValueError('Unknown mesh id for '+name)
+        if (set(colors)|set(omit)|set(transforms)|set(spins))-ids: raise ValueError('Unknown mesh id for '+name)
         parts=[p for p in scene['parts'] if p['id'] not in omit]
         if not parts: raise ValueError('View omits every part: '+name)
-        camera=[number(cfg.get(k,d),k) for k,d in (('yaw',0),('pitch',0),('distance',4))]
-        buf=bytearray(struct.pack('<IIIfff',w,h,len(parts),*camera))
+        camera=[number(cfg.get(k,d),k) for k,d in (('yaw',0),('pitch',0),('distance',4),('pan',0))]
+        buf=bytearray(struct.pack('<IIIffff',w,h,len(parts),*camera))
         for p in parts:
             n=len(p['vertices'])//6
             c=color(colors.get(p['id'],p['color']))
             progress=number(transforms.get(p['id'],cfg.get('progress',0)),'progress')
-            buf.extend(struct.pack('<III13f',n,len(p['indices']),c,p['rough'],p['metal'],*p['pivot'],*p['travel'],*p['axis'],p['angle'],progress))
+            buf.extend(struct.pack('<III15f',n,len(p['indices']),c,p['rough'],p['metal'],p.get('env',0),*p['pivot'],*p['travel'],*p['axis'],p['angle'],progress,number(spins.get(p['id'],0),'spin')))
             buf.extend(array('f',p['vertices']).tobytes())
             detail=p.get('detail')
             if detail is not None:
