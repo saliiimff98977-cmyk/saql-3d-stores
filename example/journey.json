@@ -6,7 +6,14 @@
     {"press": "ArrowLeft", "expect": "same"},
     {"press": "ArrowLeft", "on": "#product", "expect": "changes"},
     {"press": "Home", "on": "#product", "expect": "changes"},
-    {"press": "Space", "on": "#product", "expect": "changes"}
+    {"press": "Space", "on": "#product", "expect": "changes"},
+    {"click": "#state-closed", "expect": "changes"},
+    {"click": "#state-open", "expect": "changes"},
+    {"click": "#turn-left", "expect": "changes"},
+    {"click": "#turn-right", "expect": "changes"},
+    {"click": "#turn-right", "expect": "changes"},
+    {"click": "#reset", "expect": "changes"},
+    {"click": "#crimson", "expect": "changes"}
   ],
   "fallback": {
     "image": "#fallback",

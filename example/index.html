@@ -3,84 +3,225 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أباجورة · مثال صَقْل</title>
+<meta name="theme-color" content="#f2ede4">
+<title>أباجورة الطاولة · عرض تفاعلي من صَقْل</title>
 <style>
-  body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f3efe8;color:#1f2a3d}
-  main{max-width:960px;margin:auto;padding:24px}
-  h1{margin:.2em 0}
-  canvas{width:100%;height:60vh;display:block;touch-action:pan-y;cursor:grab}
-  canvas:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #b32351;outline-offset:3px}
-  .note{margin:0;font-size:.9em}
-  .note:not(:empty){margin:.4em 0}
-  .keys{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;font-size:.9em}
-  canvas:focus-visible+.keys{position:static;width:auto;height:auto;clip-path:none}
-  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-  button{font:inherit;padding:8px 16px;border-radius:999px;border:2px solid #1f2a3d;background:#fff;cursor:pointer}
-  button[aria-pressed="true"]{background:#1f2a3d;color:#fff}
-  img.fallback{width:100%;max-width:520px;display:none;margin:auto}
+  :root{--ink:#1f1b17;--soft:#574e44;--paper:#f2ede4;--rule:#cfc4b2;--focus:#9c2150;--wall:#d8c4a2;
+    --display:"Noto Naskh Arabic","Amiri","Geeza Pro","Traditional Arabic","Times New Roman",serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);line-height:1.65;
+    font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",system-ui,Tahoma,sans-serif}
+  main{display:grid;grid-template-columns:minmax(360px,38%) 1fr;grid-template-rows:auto 1fr;
+    grid-template-areas:"title stage" "controls stage";min-height:100svh}
+  .title{grid-area:title;padding:36px clamp(24px,4vw,64px) 0}
+  .controls{grid-area:controls;display:flex;flex-direction:column;gap:26px;padding:28px clamp(24px,4vw,64px) 28px}
+  .stage{grid-area:stage;position:relative;height:100svh;min-height:560px;position:sticky;top:0;overflow:hidden;isolation:isolate}
+
+  .brand{margin:0 0 clamp(16px,5vh,56px);font-size:.95rem;color:var(--soft);display:flex;gap:12px;align-items:center}
+  .brand b{font-family:var(--display);font-size:1.5rem;color:var(--ink)}
+  .brand span{flex:1;border-top:1px solid var(--rule)}
+  h1{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(3rem,6.4vw,6.4rem);line-height:1.12}
+  h1 small{display:block;font-size:.46em;font-weight:400;color:var(--soft)}
+  .lead{margin:14px 0 0;max-width:34ch;color:var(--soft);font-size:1.05rem}
+
+  h2{margin:0 0 10px;font-size:.95rem;font-weight:600;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  h2 output{font-family:var(--display);font-size:1.15rem;font-weight:400}
+  button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;min-width:48px;min-height:48px;touch-action:manipulation}
+  button:disabled{opacity:.45;cursor:default}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+
+  /* عيّنات من تصيير C++ نفسه، مقصوصة على الغطاء. */
+  .swatches{display:flex;gap:14px;flex-wrap:wrap}
+  .swatches button{display:grid;gap:6px;justify-items:center;padding:0;width:86px}
+  .chip{display:block;width:86px;height:86px;overflow:hidden;position:relative;border-radius:43px 43px 6px 6px;
+    border:1px solid rgba(31,27,23,.28);transition:transform .2s ease,box-shadow .2s ease}
+  .chip img{position:absolute;width:320%;height:auto;max-width:none;left:-110%;top:-63%}
+  .swatches button[aria-pressed="true"] .chip{transform:translateY(-6px);box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink),0 14px 18px -8px rgba(31,27,23,.45)}
+  .swatches button[aria-pressed="true"] .name{font-weight:700;text-decoration:underline;text-underline-offset:6px}
+
+  .segment{display:flex;gap:8px;border-bottom:1px solid var(--rule)}
+  .segment button{flex:1;border-bottom:3px solid transparent;color:var(--soft)}
+  .segment button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);font-weight:700}
+
+  .colophon{margin:auto 0 0;padding-top:14px;border-top:1px solid var(--rule);font-size:.86rem;color:var(--soft)}
+  .note{margin:0;font-size:.92rem;color:#6d3208}
+  .note:not(:empty){border-inline-start:3px solid #b4621f;padding-inline-start:12px}
+
+  /* المشهد: جدار ومحراب وطاولة، بضوء من أعلى اليسار كمصيّر C++. */
+  .wall,.niche,.light,.table,.floor{position:absolute;pointer-events:none;z-index:-1}
+  .wall{inset:0;background:#e6ddce}
+  .niche{left:50%;top:7%;height:70%;width:min(76%,70svh);transform:translateX(-50%);border-radius:999px 999px 0 0;
+    background:var(--wall);box-shadow:inset 18px 22px 40px -18px rgba(60,42,22,.42);transition:background-color .35s ease}
+  .light{inset:0;background:linear-gradient(118deg,rgba(255,250,236,.62) 0%,rgba(255,250,236,.22) 38%,rgba(255,250,236,0) 56%)}
+  .table{left:0;right:0;bottom:0;top:70%;background:linear-gradient(#bfa88a,#cbb699 14%,#d9c8ae);border-top:1px solid #a8906f}
+  .floor{left:51.5%;top:var(--floor,77.5%);height:6%;aspect-ratio:5.4/1;transform:translate(-50%,-50%);
+    background:radial-gradient(closest-side,rgba(48,30,12,.55),rgba(48,30,12,0))}
+  canvas,img.fallback{position:absolute;inset:0;width:100%;height:100%}
+  canvas{display:block;touch-action:pan-y;cursor:grab}
+  canvas:active{cursor:grabbing}
+  canvas:focus-visible{outline-offset:-8px}
+  img.fallback{display:none;object-fit:contain}
+
+  .lift{position:absolute;left:10px;top:24%;height:44%;min-height:150px;display:flex;flex-direction:column;align-items:center;gap:4px;
+    font-size:.8rem;color:var(--ink)}
+  .lift input{writing-mode:vertical-lr;direction:rtl;flex:1;width:48px;margin:0;accent-color:var(--ink);cursor:ns-resize;touch-action:none}
+  .tools{position:absolute;inset-inline:12px;bottom:14px;display:flex;justify-content:center;gap:10px}
+  .tools button{padding:0 18px;background:rgba(255,251,244,.92);border-radius:999px;font-size:.92rem;box-shadow:0 6px 14px -8px rgba(40,25,10,.6)}
+  .tools svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .tools .turn{width:48px;padding:0}
+  .hint{position:absolute;top:2.2%;left:50%;transform:translateX(-50%);white-space:nowrap;margin:0;padding:0 12px;border-radius:999px;background:rgba(255,251,244,.92);font-size:.85rem;color:var(--soft);pointer-events:none}
+  .keys{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+  canvas:focus-visible~.keys{inset-inline:16px;bottom:76px;width:auto;height:auto;clip-path:none;text-align:center;
+    font-size:.85rem;background:#fffbf4;border-radius:8px;padding:6px;z-index:1}
+
+  @media (max-width:860px){
+    main{display:flex;flex-direction:column;min-height:0}
+    .title{padding:14px 16px 12px}
+    .brand{margin-bottom:6px}
+    h1{font-size:clamp(2.1rem,11vw,3.4rem)}
+    h1 small{display:inline;font-size:.55em;margin-inline-start:.3em}
+    .lead{margin-top:4px;font-size:.92rem}
+    .stage{position:relative;height:min(52svh,460px);min-height:320px;flex:none}
+    .controls{padding:18px 16px 24px;gap:18px}
+    .swatches{justify-content:space-between;gap:8px}
+    .swatches button{flex:1;grid-auto-flow:column;justify-content:center;align-items:center;width:auto;gap:8px}
+    .chip{width:44px;height:44px;border-radius:22px 22px 4px 4px}
+    .swatches button[aria-pressed="true"] .chip{transform:none}
+  }
+  @media (max-width:360px){ .stage{min-height:370px} .tools{bottom:6px} .tools button{min-height:44px} .swatches button{grid-auto-flow:row;gap:4px} .lead{display:none} .tools button{padding:0 12px} }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <main>
-  <h1>أباجورة</h1>
-  <p id="hint">اسحب لتدوير الأباجورة، واختر لون الغطاء، ثم افتحها.</p>
-  <canvas id="product" tabindex="0" role="application" aria-label="أباجورة ثلاثية الأبعاد قابلة للتدوير" aria-describedby="hint keys"></canvas>
-  <p class="keys" id="keys">بلوحة المفاتيح: الأسهم للتدوير، المسافة للفتح والإغلاق، وHome للوضع الأول.</p>
-  <img class="fallback" id="fallback" data-saql-view="hero" src="generated/hero.png" alt="أباجورة، الغطاء كريمي، مغلقة">
-  <p class="note" id="note" role="status"></p>
-  <div class="row" role="group" aria-label="خيارات الأباجورة">
-    <button type="button" id="cream" data-color="0xE8D9B5" data-name="كريمي" aria-pressed="true" aria-label="لون الغطاء: كريمي">كريمي</button>
-    <button type="button" id="green" data-color="0x216353" data-name="أخضر" aria-pressed="false" aria-label="لون الغطاء: أخضر">أخضر</button>
-    <button type="button" id="crimson" data-color="0xB32351" data-name="قرمزي" aria-pressed="false" aria-label="لون الغطاء: قرمزي">قرمزي</button>
-    <label>فتح <input id="open" type="range" min="0" max="1" step="0.01" value="0" aria-label="فتح الأباجورة"></label>
+  <header class="title">
+    <p class="brand"><b>صَقْل</b><span aria-hidden="true"></span>دفتر الأشكال</p>
+    <h1>أباجورة <small>الطاولة</small></h1>
+    <p class="lead">غطاء مخروطي، وعمود معدني، وقاعدة خشبية الطابع. ارفع الغطاء وأدِرها لترى كيف يقع الظل.</p>
+  </header>
+
+  <section class="stage" id="stage" aria-label="المجسّم التفاعلي">
+    <div class="wall" aria-hidden="true"></div>
+    <div class="niche" aria-hidden="true"></div>
+    <div class="light" aria-hidden="true"></div>
+    <div class="table" aria-hidden="true"></div>
+    <div class="floor" aria-hidden="true"></div>
+    <canvas id="product" tabindex="0" role="application" aria-label="أباجورة ثلاثية الأبعاد قابلة للتدوير" aria-describedby="hint keys"></canvas>
+    <img class="fallback" id="fallback" data-saql-view="hero" src="generated/hero.png" alt="أباجورة، الغطاء كريمي، مغلق">
+    <p class="hint" id="hint">اسحب أفقياً للتدوير</p>
+    <p class="keys" id="keys">الأسهم للتدوير، المسافة لرفع الغطاء وإنزاله، Home للوضع الأول.</p>
+    <label class="lift"><span aria-hidden="true">ارفع</span>
+      <input id="open" type="range" min="0" max="1" step="0.01" value="0" aria-label="مقدار رفع الغطاء" aria-orientation="vertical">
+      <span aria-hidden="true">أنزل</span></label>
+    <div class="tools" role="group" aria-label="تدوير المجسّم">
+      <button type="button" class="turn" id="turn-right" aria-label="تدوير إلى اليمين"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>
+      <button type="button" id="reset">الوضع الأول</button>
+      <button type="button" class="turn" id="turn-left" aria-label="تدوير إلى اليسار"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg></button>
+    </div>
+  </section>
+
+  <div class="controls">
+    <p class="note" id="note" role="status"></p>
+    <section aria-labelledby="color-title">
+      <h2 id="color-title">لون الغطاء <output id="color-name">كريمي</output></h2>
+      <div class="swatches" role="group" aria-labelledby="color-title">
+        <button type="button" id="cream" data-color="0xE8D9B5" data-name="كريمي" data-wall="#d8c4a2" aria-pressed="true"><span class="chip"><img src="generated/hero.png" alt="" width="1024" height="1024"></span><span class="name">كريمي</span></button>
+        <button type="button" id="green" data-color="0x216353" data-name="أخضر" data-wall="#c3c9b2" aria-pressed="false"><span class="chip"><img src="generated/green.png" alt="" width="1024" height="1024"></span><span class="name">أخضر</span></button>
+        <button type="button" id="crimson" data-color="0xB32351" data-name="قرمزي" data-wall="#dcbcae" aria-pressed="false"><span class="chip"><img src="generated/crimson.png" alt="" width="1024" height="1024"></span><span class="name">قرمزي</span></button>
+      </div>
+    </section>
+    <section aria-labelledby="state-title">
+      <h2 id="state-title">وضع الغطاء <output id="state-name">مغلق</output></h2>
+      <div class="segment" role="group" aria-labelledby="state-title">
+        <button type="button" id="state-closed" aria-pressed="true">مغلق</button>
+        <button type="button" id="state-open" aria-pressed="false">مرفوع</button>
+      </div>
+    </section>
+    <p class="colophon"><span id="stats"></span> مرسومة بلغة <bdi dir="ltr">C++</bdi> دون صور جاهزة أو مولّدة. عيّنة هندسية لاختبار المحرّك من ثلاثة أسطح، وليست منتجاً ولا معياراً للجودة التجارية.</p>
   </div>
 </main>
 <script src="generated/scene.js"></script>
 <script src="engine/viewer.js"></script>
 <script>
-const canvas = document.querySelector('#product');
-const fallback = document.querySelector('#fallback');
-const note = document.querySelector('#note');
-const open = document.querySelector('#open');
-// صور C++ لكل لون وحالة، للعرض عند تعذّر WebGL 2.
+const $ = selector => document.querySelector(selector);
+const canvas = $('#product'), fallback = $('#fallback'), note = $('#note'), open = $('#open');
+// صور C++ لكل لون وحالة بنفس كاميرا العرض الحي، للعرض عند تعذّر WebGL 2.
 const renders = {
   cream:   [['hero', 'generated/hero.png'], ['cream-open', 'generated/cream-open.png']],
   green:   [['green', 'generated/green.png'], ['green-open', 'generated/green-open.png']],
   crimson: [['crimson', 'generated/crimson.png'], ['crimson-open', 'generated/crimson-open.png']]
 };
 const home = .3;
-let view = null, yaw = home, shade = 0xE8D9B5, choice = document.querySelector('#cream');
+// تبتعد الكاميرا قليلاً مع رفع الغطاء كي يبقى كاملاً. views.json يستعمل القيمتين نفسيهما.
+const camera = amount => ({pitch: .12, distance: 3.9 + .5 * amount});
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let view = null, yaw = home, shade = 0xE8D9B5, choice = $('#cream'), tween = 0;
 
 function showLive(live) {
+  stopTween();
   canvas.style.display = live ? '' : 'none';
   fallback.style.display = live ? 'none' : 'block';
-  document.querySelector('#keys').hidden = !live;
-  // الصور الثابتة تغطي حالتين فقط: مغلقة ومفتوحة.
+  for (const id of ['#keys', '#hint']) $(id).hidden = !live;
+  for (const button of document.querySelectorAll('.tools button:not(#reset)')) button.disabled = !live;
+  // الصور الثابتة تغطي حالتين فقط: مغلق ومرفوع.
   if (!live) open.value = Math.round(+open.value);
   open.step = live ? '0.01' : '1';
-  note.textContent = live ? '' : 'العرض ثلاثي الأبعاد غير متاح: تظهر صورة ثابتة للون المختار، مغلقة أو مفتوحة، دون تدوير أو فتح جزئي.';
+  note.textContent = live ? '' : 'العرض ثلاثي الأبعاد غير متاح: تظهر صورة ثابتة للون والوضع المختارين، دون تدوير أو رفع جزئي.';
 }
 function draw() {
   const amount = +open.value, state = amount >= .5 ? 1 : 0;
   const [name, src] = renders[choice.id][state];
   fallback.dataset.saqlView = name;
   if (fallback.getAttribute('src') !== src) fallback.src = src;
-  fallback.alt = 'أباجورة، الغطاء ' + choice.dataset.name + (state ? '، مفتوحة' : '، مغلقة');
-  open.setAttribute('aria-valuetext', amount === 0 ? 'مغلقة' : amount === 1 ? 'مفتوحة' : 'مفتوحة ' + Math.round(amount * 100) + '٪');
-  if (view) view.draw({yaw, pitch: .12, distance: 4.2, progress: amount, colors: {shade}});
+  fallback.alt = 'أباجورة، الغطاء ' + choice.dataset.name + (state ? '، مرفوع' : '، مغلق');
+  const label = amount === 0 ? 'مغلق' : amount === 1 ? 'مرفوع' : 'مرفوع ' + Math.round(amount * 100) + '٪';
+  $('#state-name').textContent = label;
+  open.setAttribute('aria-valuetext', label);
+  $('#state-closed').setAttribute('aria-pressed', amount === 0);
+  $('#state-open').setAttribute('aria-pressed', amount === 1);
+  // ظل التلامس يتبع قاعدة المجسّم مع تغيّر بُعد الكاميرا.
+  $('#stage').style.setProperty('--floor', (50 + 109.8 / (camera(amount).distance + .1)) + '%');
+  if (view) view.draw({yaw, ...camera(amount), progress: amount, colors: {shade}});
 }
+function stopTween() { cancelAnimationFrame(tween); tween = 0; }
+// انتقال قصير بين الوضعين، وفوري عند تقليل الحركة أو في العرض الثابت.
+function move(target) {
+  stopTween();
+  const from = +open.value;
+  if (still.matches || !view || view.lost()) { open.value = target; draw(); return; }
+  let start;
+  const step = now => {
+    start ??= now;
+    const t = Math.min(1, (now - start) / 450), eased = t * t * (3 - 2 * t);
+    open.value = from + (target - from) * eased;
+    if (t === 1) open.value = target;
+    draw();
+    tween = t < 1 ? requestAnimationFrame(step) : 0;
+  };
+  tween = requestAnimationFrame(step);
+}
+function turn(amount) { yaw += amount; draw(); }
+function reset() { yaw = home; move(0); draw(); }
 
+const parts = window.SAQL_SCENE?.parts ?? [];
+$('#stats').textContent = parts.length + ' أجزاء، ' + parts.reduce((n, p) => n + p.indices.length / 3, 0) + ' مثلثاً،';
 try { view = saql(canvas); } catch (e) { console.warn(e); }
 showLive(!!view);
 canvas.addEventListener('webglcontextlost', () => { showLive(false); draw(); });
 canvas.addEventListener('webglcontextrestored', () => { if (view && !view.lost()) { showLive(true); draw(); } });
 
-open.oninput = draw;
+open.oninput = () => { stopTween(); draw(); };
+$('#state-closed').onclick = () => move(0);
+$('#state-open').onclick = () => move(1);
+$('#turn-left').onclick = () => turn(-.45);
+$('#turn-right').onclick = () => turn(.45);
+$('#reset').onclick = reset;
 document.querySelectorAll('button[data-color]').forEach(b => b.onclick = () => {
   choice = b;
   shade = Number(b.dataset.color);
   document.querySelectorAll('button[data-color]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('#color-name').textContent = b.dataset.name;
+  $('#stage').style.setProperty('--wall', b.dataset.wall);
   draw();
 });
 
@@ -98,12 +239,12 @@ canvas.onpointermove = e => {
 canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = release;
 canvas.onkeydown = e => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key === 'ArrowLeft') yaw -= .2;
-  else if (e.key === 'ArrowRight') yaw += .2;
-  else if (e.key === ' ') open.value = +open.value >= .5 ? 0 : 1;
-  else if (e.key === 'Home') { yaw = home; open.value = 0; }
+  if (e.key === 'ArrowLeft') turn(-.2);
+  else if (e.key === 'ArrowRight') turn(.2);
+  else if (e.key === ' ') move(+open.value >= .5 ? 0 : 1);
+  else if (e.key === 'Home') reset();
   else return;
-  e.preventDefault(); draw();
+  e.preventDefault();
 };
 addEventListener('resize', draw);
 draw();

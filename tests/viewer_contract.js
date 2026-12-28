@@ -3,9 +3,11 @@ const assert = require('assert'), fs = require('fs'), vm = require('vm');
 const window = {devicePixelRatio: 1};
 vm.runInNewContext(fs.readFileSync(process.argv[2], 'utf8'), {window, console});
 
-let drawn = [], colors = [];
+let drawn = [], shadowed = [], colors = [], target = null;
 const gl = new Proxy({}, {get: (_, key) => {
-  if (key === 'drawElements') return (mode, count) => drawn.push(count);
+  if (key === 'drawElements') return (mode, count) => (target ? shadowed : drawn).push(count);
+  if (key === 'bindFramebuffer') return (kind, framebuffer) => { target = framebuffer; };
+  if (key === 'checkFramebufferStatus') return () => 1;  // equals FRAMEBUFFER_COMPLETE below
   if (key === 'uniform3f') return (location, ...rgb) => colors.push(rgb.map(c => Math.round(c * 255)));
   if (key === 'isContextLost') return () => false;
   if (key === 'getError') return () => 0;
@@ -16,7 +18,11 @@ const canvas = {getContext: () => gl, addEventListener() {}, removeEventListener
 const part = (id, n) => ({id, color: 0x102030, rough: 1, metal: 0, pivot: [0, 0, 0], travel: [0, 0, 0], axis: [0, 1, 0],
   angle: 0, vertices: [0, 0, 0, 0, 0, 1], indices: Array(n).fill(0)});
 const view = window.saql(canvas, {build: 'b', parts: [part('a', 3), part('c', 6)]});
-const run = options => { drawn = []; colors = []; view.draw(options); return [...drawn]; };
+const run = options => {
+  drawn = []; shadowed = []; colors = []; view.draw(options);
+  assert.deepStrictEqual(shadowed, drawn, 'shadow pass and color pass must draw the same parts');
+  return [...drawn];
+};
 
 assert.deepStrictEqual(run({}), [3, 6]);
 assert.deepStrictEqual(run({omit: ['a']}), [6]);
