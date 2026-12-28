@@ -50,7 +50,8 @@ def validate(data):
         v = p['vertices']; i = p['indices']
         require(v and len(v) % 6 == 0 and all(map(math.isfinite, v)), 'Invalid vertex data')
         require(i and len(i) % 3 == 0 and min(i) >= 0 and max(i) < len(v) // 6, 'Invalid triangles')
-        require(0 <= p['color'] <= 0xffffff and all(0 <= p[k] <= 1 for k in ('rough', 'metal')), 'Invalid material')
+        require(0 <= p['color'] <= 0xffffff and all(0 <= p[k] <= 1 for k in ('rough', 'metal'))
+                and 0 <= p.get('env', 0) <= 1, 'Invalid material')
         require(all(abs(sum(x * x for x in v[j:j + 3]) - 1) < .002 for j in range(3, len(v), 6)), 'Normals must be unit vectors')
         vertices += len(v) // 6; triangles += len(i) // 3
     require(ids and triangles, 'Empty mesh')

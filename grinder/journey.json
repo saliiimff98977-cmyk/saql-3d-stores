@@ -1,0 +1,184 @@
+{
+ "mode": "viewer",
+ "live": [
+  {
+   "click": "#sand",
+   "expect": "changes"
+  },
+  {
+   "click": "#steel",
+   "expect": "changes"
+  },
+  {
+   "set": "#grind",
+   "value": "7",
+   "expect": "changes"
+  },
+  {
+   "set": "#open",
+   "value": "1",
+   "expect": "changes"
+  },
+  {
+   "press": "ArrowLeft",
+   "expect": "same"
+  },
+  {
+   "press": "ArrowLeft",
+   "on": "#product",
+   "expect": "changes"
+  },
+  {
+   "press": "Home",
+   "on": "#product",
+   "expect": "changes"
+  },
+  {
+   "press": "Space",
+   "on": "#product",
+   "expect": "changes"
+  },
+  {
+   "click": "#turn-left",
+   "expect": "changes"
+  },
+  {
+   "click": "#turn-right",
+   "expect": "changes"
+  },
+  {
+   "click": "#chapter-beans",
+   "expect": "changes"
+  },
+  {
+   "click": "#chapter-dial",
+   "expect": "changes"
+  },
+  {
+   "click": "#chapter-burrs",
+   "expect": "changes"
+  },
+  {
+   "click": "#chapter-cup",
+   "expect": "changes"
+  },
+  {
+   "click": "#reset",
+   "expect": "changes"
+  },
+  {
+   "click": "#clay",
+   "expect": "changes"
+  }
+ ],
+ "fallback": {
+  "image": "#fallback",
+  "states": [
+   {
+    "view": "hero"
+   },
+   {
+    "do": [
+     {
+      "set": "#open",
+      "value": "1"
+     }
+    ],
+    "view": "green-brass-open"
+   },
+   {
+    "do": [
+     {
+      "click": "#steel"
+     }
+    ],
+    "view": "green-steel-open"
+   },
+   {
+    "do": [
+     {
+      "set": "#open",
+      "value": "0"
+     }
+    ],
+    "view": "green-steel-closed"
+   },
+   {
+    "do": [
+     {
+      "click": "#sand"
+     }
+    ],
+    "view": "sand-steel-closed"
+   },
+   {
+    "do": [
+     {
+      "set": "#open",
+      "value": "1"
+     }
+    ],
+    "view": "sand-steel-open"
+   },
+   {
+    "do": [
+     {
+      "click": "#brass"
+     }
+    ],
+    "view": "sand-brass-open"
+   },
+   {
+    "do": [
+     {
+      "set": "#open",
+      "value": "0"
+     }
+    ],
+    "view": "sand-brass-closed"
+   },
+   {
+    "do": [
+     {
+      "click": "#steel"
+     }
+    ],
+    "view": "sand-steel-closed"
+   },
+   {
+    "do": [
+     {
+      "click": "#clay"
+     }
+    ],
+    "view": "clay-steel-closed"
+   },
+   {
+    "do": [
+     {
+      "set": "#open",
+      "value": "1"
+     }
+    ],
+    "view": "clay-steel-open"
+   },
+   {
+    "do": [
+     {
+      "click": "#brass"
+     }
+    ],
+    "view": "clay-brass-open"
+   },
+   {
+    "do": [
+     {
+      "set": "#open",
+      "value": "0"
+     }
+    ],
+    "view": "clay-brass-closed"
+   }
+  ]
+ }
+}

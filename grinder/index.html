@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17100c">
+<title>طَحْن · مطحنة قهوة، تصوّر تفاعلي من صَقْل</title>
+<style>
+  :root{--night:#17100c;--cream:#f4ead7;--dim:#c9b9a0;--line:rgba(244,234,215,.2);--metal:#d9b266;--pool:#5a3f2c;
+    --display:"Noto Kufi Arabic","Reem Kufi","Geeza Pro","Segoe UI",system-ui,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--night);color:var(--cream);line-height:1.6;
+    font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",system-ui,Tahoma,sans-serif}
+  main{position:relative;height:100svh;min-height:640px;overflow:hidden;isolation:isolate}
+  main::before{content:"";position:absolute;inset:0;z-index:-3;transition:background-color .4s;
+    background:radial-gradient(56% 62% at 50% 44%,var(--pool),rgba(23,16,12,0) 100%)}
+  .word{position:absolute;z-index:-2;inset-inline:0;top:2%;margin:0;text-align:center;font-family:var(--display);font-weight:800;
+    font-size:min(34vw,56svh);line-height:1.25;color:rgba(244,234,215,.055);pointer-events:none;user-select:none}
+  canvas,img.fallback{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+  canvas{display:block;touch-action:pan-y;cursor:grab}
+  canvas:active{cursor:grabbing}
+  img.fallback{display:none;object-fit:contain;top:72px;height:calc(100% - 232px)}
+
+  header{position:absolute;inset-inline:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:22px 36px;pointer-events:none}
+  h1{margin:0;font-family:var(--display);font-size:1.7rem;line-height:1.3}
+  h1 small{display:block;font-size:.9rem;font-weight:400;color:var(--dim)}
+  .brand{margin:0;color:var(--dim);font-size:.9rem;text-align:end}
+  button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;min-width:48px;min-height:48px;touch-action:manipulation}
+  button:disabled,input:disabled{opacity:.4;cursor:default}
+  :focus-visible{outline:3px solid var(--metal);outline-offset:3px}
+  canvas:focus-visible{outline-offset:-6px}
+
+  .story{position:absolute;right:36px;top:128px;width:200px}
+  .story ol{list-style:none;margin:0;padding:0;border-inline-start:1px solid var(--line)}
+  .story button{width:100%;text-align:start;padding:0 16px;color:var(--dim);border-inline-start:3px solid transparent;margin-inline-start:-2px}
+  .story button[aria-pressed="true"]{color:var(--cream);font-weight:700;border-color:var(--metal)}
+  .tale{margin:14px 0 0;font-size:.92rem;color:var(--dim);min-height:6.4em}
+
+  .labels{position:absolute;inset:0;pointer-events:none}
+  .labels svg{position:absolute;inset:0;width:100%;height:100%;stroke:var(--metal);stroke-width:1;fill:var(--metal)}
+  .labels p{position:absolute;margin:0;left:36px;width:190px;transform:translateY(-50%);font-size:.9rem;line-height:1.35}
+  .labels p b{display:block;font-family:var(--display)}
+  .labels p span{color:var(--dim);font-size:.82rem}
+
+  .note{position:absolute;inset-inline:0;bottom:152px;margin:0;text-align:center;font-size:.9rem;padding:0 16px;pointer-events:none}
+  .view{position:absolute;left:28px;bottom:160px;display:flex;gap:8px}
+  .view button{border:1px solid var(--line);border-radius:999px;background:rgba(23,16,12,.82);padding:0 16px;font-size:.9rem}
+  .view .turn{width:48px;padding:0;font-size:1.35rem;line-height:1}
+
+  .bench{position:absolute;inset-inline:0;bottom:0;display:grid;grid-template-columns:auto auto minmax(240px,1fr) minmax(200px,.7fr);
+    gap:0 36px;padding:16px 36px 14px;background:rgba(23,16,12,.9);border-top:1px solid var(--line)}
+  fieldset{border:0;margin:0;padding:0;min-width:0}
+  legend,label.head{padding:0;font-size:.85rem;color:var(--dim);display:flex;gap:10px;justify-content:space-between;width:100%;margin-bottom:6px}
+  .bench output{color:var(--cream)}
+  .dots{display:flex;gap:10px}
+  .dots button{width:52px;height:52px;border-radius:50%;padding:0;border:2px solid rgba(244,234,215,.35);transition:transform .2s}
+  .dots button[aria-pressed="true"]{border-color:var(--cream);box-shadow:0 0 0 3px var(--night),0 0 0 5px var(--metal);transform:translateY(-3px)}
+  .paint button{background:repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 2px,rgba(255,255,255,.08) 2px 7px),var(--c)}
+  .metal button{background:repeating-conic-gradient(rgba(255,255,255,.35) 0 7deg,rgba(0,0,0,.18) 7deg 15deg),var(--c)}
+  input[type=range]{width:100%;height:48px;margin:0;accent-color:var(--metal);cursor:ew-resize;touch-action:pan-y;background:transparent}
+  .ticks{height:8px;margin:-10px 8px 0;background:repeating-linear-gradient(90deg,var(--dim) 0 1px,transparent 1px calc(11.111% - .12px));
+    border-right:1px solid var(--dim);opacity:.6}
+  .fine{grid-column:1/-1;margin:8px 0 0;font-size:.76rem;color:var(--dim);text-align:center}
+  .keys{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+  canvas:focus-visible~.keys{inset-inline:16px;top:80px;width:auto;height:auto;clip-path:none;text-align:center;font-size:.85rem;background:var(--night);padding:6px}
+
+  @media (max-width:1100px){ .bench{gap:0 20px;padding-inline:20px} .labels p{left:14px;width:150px} }
+  @media (max-width:860px){
+    main{height:auto;min-height:0;overflow:visible;display:flex;flex-direction:column}
+    main::before{height:70svh;background:radial-gradient(75% 55% at 50% 50%,var(--pool),rgba(23,16,12,0) 100%)}
+    .word{top:5svh;font-size:38vw}
+    header{position:static;padding:14px 16px 0}
+    .stage-space{height:min(58svh,520px);min-height:330px}
+    canvas,img.fallback{top:74px;height:min(58svh,520px);min-height:330px}
+    img.fallback{top:74px;height:min(58svh,520px)}
+    .labels{display:none}
+    .view{position:static;justify-content:center;padding:6px 8px}
+    .note{position:static;padding:4px 16px}
+    .story{position:static;width:auto;padding:4px 8px}
+    .story ol{display:flex;flex-wrap:wrap;gap:4px;border:0;justify-content:center}
+    .story button{width:auto;margin:0;padding:0 9px;font-size:.9rem;border:0;border-bottom:3px solid transparent;text-align:center}
+    .tale{text-align:center;min-height:5em;margin-top:8px}
+    .bench{position:static;grid-template-columns:1fr 1fr;gap:18px 16px;padding:18px 16px 20px}
+    .bench .wide{grid-column:1/-1}
+    .dots{gap:8px}
+  }
+  @media (max-width:360px){ .bench{grid-template-columns:1fr} .view button{padding:0 10px} }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <p class="word" aria-hidden="true">طَحْن</p>
+  <header>
+    <h1>طَحْن <small>مطحنة شفرات مخروطية · تصوّر مجسّم</small></h1>
+    <p class="brand">صَقْل<br>دفتر الأشكال</p>
+  </header>
+  <canvas id="product" tabindex="0" role="application" aria-label="مطحنة قهوة ثلاثية الأبعاد قابلة للتدوير والتشريح" aria-describedby="keys"></canvas>
+  <img class="fallback" id="fallback" data-saql-view="hero" src="generated/hero.png" alt="مطحنة قهوة خضراء بحلقة نحاسية">
+  <p class="keys" id="keys">السهمان يميناً ويساراً للتدوير، المسافة للتشريح والتجميع، Home للوضع الأول.</p>
+  <div class="stage-space" aria-hidden="true"></div>
+  <div class="labels" id="labels" aria-hidden="true"><svg></svg></div>
+  <div class="view" role="group" aria-label="تدوير المجسّم">
+    <button type="button" class="turn" id="turn-right" aria-label="تدوير إلى اليمين">↻</button>
+    <button type="button" id="reset">الوضع الأول</button>
+    <button type="button" class="turn" id="turn-left" aria-label="تدوير إلى اليسار">↺</button>
+  </div>
+  <p class="note" id="note" role="status"></p>
+  <nav class="story" aria-label="جولة في القطعة">
+    <ol id="chapters"></ol>
+    <p class="tale" id="tale" aria-live="polite"></p>
+  </nav>
+  <div class="bench">
+    <fieldset><legend>الجسم <output id="paint-name">أخضر ليلي</output></legend>
+      <div class="dots paint">
+        <button type="button" id="green" style="--c:#2c5a50" aria-label="أخضر ليلي" aria-pressed="true"></button>
+        <button type="button" id="sand" style="--c:#c9b391" aria-label="رملي" aria-pressed="false"></button>
+        <button type="button" id="clay" style="--c:#9e4b34" aria-label="طيني" aria-pressed="false"></button>
+      </div></fieldset>
+    <fieldset><legend>المعدن <output id="metal-name">نحاس</output></legend>
+      <div class="dots metal">
+        <button type="button" id="brass" style="--c:#c8a15a" aria-label="نحاس" aria-pressed="true"></button>
+        <button type="button" id="steel" style="--c:#b9bec4" aria-label="فولاذ" aria-pressed="false"></button>
+      </div></fieldset>
+    <div class="wide"><label class="head" for="grind">أدِر حلقة الطحن <output id="grind-name"></output></label>
+      <input id="grind" type="range" min="0" max="9" step="0.2" value="2"><div class="ticks" aria-hidden="true"></div></div>
+    <div class="wide"><label class="head" for="open">شرّحها <output id="open-name">مجمّعة</output></label>
+      <input id="open" type="range" min="0" max="1" step="0.01" value="0"></div>
+    <p class="fine">كل سطح هنا محسوب بلغة <bdi dir="ltr">C++</bdi> (<span id="stats"></span>). تصوّر تقني، ليس منتجاً معروضاً للبيع.</p>
+  </div>
+</main>
+<script src="generated/scene.js"></script>
+<script src="engine/viewer.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const canvas = $('#product'), fallback = $('#fallback'), note = $('#note'), slider = $('#open'), grind = $('#grind');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const PAINT = { green: ['أخضر ليلي', '#24453F', '#1D342F', '#4a4a32'], sand: ['رملي', '#C9B391', '#8F7C61', '#5e4127'],
+                clay: ['طيني', '#9E4B34', '#6E3324', '#59342a'] };
+const METAL = { brass: ['نحاس', '#C8A15A', '#d9b266'], steel: ['فولاذ', '#C9CCD0', '#c3cbd3'] };
+const CHAPTERS = [
+  { id: 'whole', name: 'القطعة', yaw: -.45, pitch: .32, progress: 0, focus: null,
+    tale: 'برج مربّع بأضلاع محزّزة، ومحراب أمامي يحتضن الكوب، وحلقة معايرة مخرّشة.' },
+  { id: 'beans', name: 'القادوس', yaw: -.2, pitch: .7, progress: 0, focus: ['hopper', 'rim', 'beans'],
+    tale: 'قادوس مفتوح بحافة معدنية. كل حبّة فيه مجسّم مستقل بشقّها.' },
+  { id: 'dial', name: 'المعايرة', yaw: 0, pitch: .24, progress: 0, focus: ['dial', 'marks', 'plate'],
+    tale: 'أدِر الحلقة من الشريط: الأرقام المحفورة تمرّ أمام المؤشر الأحمر.' },
+  { id: 'burrs', name: 'الشفرات', yaw: -.5, pitch: .5, progress: 1, focus: ['dial', 'burr_ring', 'burr_cone', 'shaft'],
+    tale: 'حلقة بأسنان مائلة حول مخروط بستة أخاديد تتفرّع عند طرفه.' },
+  { id: 'cup', name: 'الكوب', yaw: .12, pitch: .2, progress: 0, focus: ['cup', 'grounds', 'spout', 'trim'],
+    tale: 'يهبط البنّ من فوهة المحراب إلى كوب الجرعة.' },
+];
+const LABELS = [ // part, anchor height, radius at that height, title, detail
+  ['hopper', .95, .42, 'القادوس', 'والحبوب'], ['dial', .66, .43, 'حلقة المعايرة', 'مرقّمة من ٠ إلى ٩'],
+  ['burr_ring', .59, .31, 'الشفرة الحلقية', 'أسنان مائلة'], ['burr_cone', .6, .18, 'الشفرة المخروطية', 'على عمود الإدارة'],
+];
+const GRIND = [[2.5, 'إسبريسو'], [5.5, 'تقطير'], [7.5, 'إبريق'], [9, 'مكبس']];
+const choice = { paint: 'green', metal: 'brass', chapter: 0 };
+let view = null, frame = 0, cam = { yaw: -.45, pitch: .32, progress: 0, distance: 6, pan: 0 };
+
+const parts = window.SAQL_SCENE?.parts ?? [];
+const clouds = parts.map(p => {
+  const step = 6 * Math.max(1, Math.floor(p.vertices.length / 6 / 160)), points = [];
+  for (let i = 0; i < p.vertices.length; i += step) points.push(p.vertices.slice(i, i + 3));
+  return { id: p.id, travel: p.travel, points };
+});
+const spin = () => -grind.value * Math.PI / 5; // digit n faces the pointer
+function orbit([x, y, z], c) {
+  const x1 = x * Math.cos(c.yaw) + z * Math.sin(c.yaw), z1 = z * Math.cos(c.yaw) - x * Math.sin(c.yaw);
+  return [x1, y * Math.cos(c.pitch) - z1 * Math.sin(c.pitch), y * Math.sin(c.pitch) + z1 * Math.cos(c.pitch)];
+}
+function screen([x, y, z], c) {
+  const w = canvas.clientWidth, h = canvas.clientHeight, k = 1.3 * h / (c.distance - z);
+  return [w / 2 + k * x, h / 2 - k * (y + c.pan)];
+}
+// Distance and lens shift that put the chosen parts inside the free part of the stage.
+function fit(c, focus) {
+  const w = canvas.clientWidth, h = canvas.clientHeight, wide = innerWidth > 860;
+  const top = wide ? 74 : 8, bottom = wide ? h - 172 : h - 8, half = wide ? w / 2 - 250 : w / 2 - 6;
+  const points = [];
+  for (const p of clouds) if (!focus || focus.includes(p.id))
+    for (const q of p.points) points.push(orbit([q[0] + p.travel[0] * c.progress, q[1] + p.travel[1] * c.progress, q[2] + p.travel[2] * c.progress], c));
+  let low = 2.6, high = 20, pan = 0;
+  for (let i = 0; i < 18; i++) {
+    const trial = { ...c, distance: (low + high) / 2, pan };
+    let a, b, wideness;
+    for (let j = 0; j < 4; j++) {
+      a = 1e9; b = -1e9; wideness = 0;
+      for (const p of points) { const [x, y] = screen(p, trial); a = Math.min(a, y); b = Math.max(b, y); wideness = Math.max(wideness, Math.abs(x - w / 2)); }
+      trial.pan += ((a + b) / 2 - (top + bottom) / 2) * trial.distance / (1.3 * h);
+    }
+    pan = trial.pan;
+    if (b - a > (bottom - top) * .94 || wideness > half) low = trial.distance; else high = trial.distance;
+  }
+  return { distance: high, pan };
+}
+function colors() {
+  const [, body, bay] = PAINT[choice.paint], metal = METAL[choice.metal][1];
+  return { body, hopper: body, bay, dial: metal, trim: metal, rim: metal, knob: metal };
+}
+function labels(live) {
+  const box = $('#labels'), svg = box.querySelector('svg');
+  box.querySelectorAll('p').forEach(p => p.remove()); svg.textContent = '';
+  if (!live || innerWidth <= 860 || cam.progress < .85) return;
+  let above = 66;
+  for (const [id, y, radius, title, detail] of LABELS) {
+    const travel = parts.find(p => p.id === id).travel[1] * cam.progress;
+    const [x, py] = screen(orbit([0, y + travel, 0], cam), cam);
+    const edge = x - radius * 1.3 * canvas.clientHeight / cam.distance, ly = Math.max(above, Math.min(py, canvas.clientHeight - 190));
+    above = ly + 52;
+    if (py < 40 || py > canvas.clientHeight - 170) continue;
+    const p = document.createElement('p'); p.style.top = ly + 'px';
+    p.innerHTML = '<b></b><span></span>'; p.firstChild.textContent = title; p.lastChild.textContent = detail; box.append(p);
+    const start = innerWidth > 1100 ? 232 : 166;
+    svg.insertAdjacentHTML('beforeend', `<path fill="none" d="M${start} ${ly}H${start + 24}L${edge - 8} ${py}"/><circle cx="${edge - 8}" cy="${py}" r="3"/>`);
+  }
+}
+function draw() {
+  const live = view?.draw({ yaw: cam.yaw, pitch: cam.pitch, distance: cam.distance, pan: cam.pan, progress: cam.progress,
+                            colors: colors(), spin: { dial: spin(), marks: spin() } });
+  labels(live);
+}
+function still_image() {
+  const open = cam.progress >= .5 ? 'open' : 'closed', key = `${choice.paint}-${choice.metal}-${open}`;
+  // Literal paths so audit.py can account for every render.
+  const renders = new Map([
+    ['green-brass-closed', ['hero', 'generated/hero.png']], ['green-brass-open', ['green-brass-open', 'generated/green-brass-open.png']],
+    ['green-steel-closed', ['green-steel-closed', 'generated/green-steel-closed.png']], ['green-steel-open', ['green-steel-open', 'generated/green-steel-open.png']],
+    ['sand-brass-closed', ['sand-brass-closed', 'generated/sand-brass-closed.png']], ['sand-brass-open', ['sand-brass-open', 'generated/sand-brass-open.png']],
+    ['sand-steel-closed', ['sand-steel-closed', 'generated/sand-steel-closed.png']], ['sand-steel-open', ['sand-steel-open', 'generated/sand-steel-open.png']],
+    ['clay-brass-closed', ['clay-brass-closed', 'generated/clay-brass-closed.png']], ['clay-brass-open', ['clay-brass-open', 'generated/clay-brass-open.png']],
+    ['clay-steel-closed', ['clay-steel-closed', 'generated/clay-steel-closed.png']], ['clay-steel-open', ['clay-steel-open', 'generated/clay-steel-open.png']],
+  ]);
+  const [id, file] = renders.get(key);
+  if (fallback.getAttribute('src') !== file) fallback.src = file;
+  fallback.dataset.saqlView = id;
+  fallback.alt = `مطحنة قهوة، ${PAINT[choice.paint][0]} و${METAL[choice.metal][0]}، ${open === 'open' ? 'مشرّحة' : 'مجمّعة'}`;
+}
+function update() {
+  const open = +slider.value, g = +grind.value;
+  $('#paint-name').textContent = PAINT[choice.paint][0];
+  $('#metal-name').textContent = METAL[choice.metal][0];
+  $('#open-name').textContent = open === 0 ? 'مجمّعة' : open === 1 ? 'مشرّحة' : Math.round(open * 100) + '٪';
+  const words = GRIND.find(([limit]) => g <= limit)[1] + ' · ' + g.toFixed(1);
+  $('#grind-name').textContent = words; grind.setAttribute('aria-valuetext', words);
+  for (const id of [...Object.keys(PAINT), ...Object.keys(METAL)])
+    $('#' + id).setAttribute('aria-pressed', id === choice.paint || id === choice.metal);
+  document.querySelectorAll('#chapters button').forEach((b, i) => b.setAttribute('aria-pressed', i === choice.chapter));
+  $('#tale').textContent = CHAPTERS[choice.chapter].tale;
+  document.body.style.setProperty('--pool', PAINT[choice.paint][3]);
+  document.body.style.setProperty('--metal', METAL[choice.metal][2]);
+  still_image();
+  draw();
+}
+function move(target, ms = 650) {
+  cancelAnimationFrame(frame);
+  const goal = { ...cam, ...target };
+  Object.assign(goal, fit(goal, CHAPTERS[choice.chapter].focus));
+  const from = { ...cam }, start = performance.now();
+  const step = now => {
+    const t = view && !still.matches && ms ? Math.min(1, (now - start) / ms) : 1, e = t * t * (3 - 2 * t);
+    for (const k of Object.keys(goal)) cam[k] = t === 1 ? goal[k] : from[k] + (goal[k] - from[k]) * e;
+    slider.value = cam.progress;
+    update();
+    if (t < 1) frame = requestAnimationFrame(step);
+  };
+  step(start);
+}
+function chapter(i) {
+  choice.chapter = i;
+  const { yaw, pitch, progress } = CHAPTERS[i];
+  move({ yaw, pitch, progress }, 900);
+}
+CHAPTERS.forEach((c, i) => {
+  const li = document.createElement('li'), b = document.createElement('button');
+  b.type = 'button'; b.id = 'chapter-' + c.id; b.textContent = c.name; b.onclick = () => chapter(i);
+  li.append(b); $('#chapters').append(li);
+});
+for (const id of Object.keys(PAINT)) $('#' + id).onclick = () => { choice.paint = id; update(); };
+for (const id of Object.keys(METAL)) $('#' + id).onclick = () => { choice.metal = id; update(); };
+slider.oninput = () => move({ progress: +slider.value }, 0);
+grind.oninput = update;
+const turn = d => move({ yaw: cam.yaw + d }, 300);
+$('#turn-left').onclick = () => turn(-.4);
+$('#turn-right').onclick = () => turn(.4);
+$('#reset').onclick = () => { grind.value = 2; chapter(0); };
+canvas.onkeydown = e => {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') turn(e.key === 'ArrowLeft' ? -.25 : .25);
+  else if (e.key === ' ') move({ progress: cam.progress < .5 ? 1 : 0 });
+  else if (e.key === 'Home') chapter(0);
+  else return;
+  e.preventDefault();
+};
+// Horizontal drags turn the model; vertical touches still scroll the page.
+let drag = null;
+canvas.onpointerdown = e => { drag = { x: e.clientX, yaw: cam.yaw }; cancelAnimationFrame(frame); canvas.setPointerCapture(e.pointerId); };
+canvas.onpointermove = e => { if (drag) { cam.yaw = drag.yaw + (e.clientX - drag.x) * .008; draw(); } };
+canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
+function fail(message) {
+  canvas.style.display = 'none'; fallback.style.display = 'block'; $('#keys').hidden = true;
+  note.textContent = message;
+  for (const id of ['#grind', '#turn-left', '#turn-right']) $(id).disabled = true;
+}
+canvas.addEventListener('webglcontextlost', () => fail('توقف العرض ثلاثي الأبعاد مؤقتاً. هذه صورة صيّرها C++.'));
+canvas.addEventListener('webglcontextrestored', () => {
+  setTimeout(() => {
+    if (view.lost()) return;
+    canvas.style.display = 'block'; fallback.style.display = 'none'; $('#keys').hidden = false; note.textContent = '';
+    for (const id of ['#grind', '#turn-left', '#turn-right']) $(id).disabled = false;
+    move({}, 0);
+  });
+});
+$('#stats').textContent = parts.length + ' جزءاً، ' + parts.reduce((n, p) => n + p.indices.length / 3, 0).toLocaleString('en') + ' مثلثاً';
+try { view = saql(canvas); }
+catch (error) { console.warn(error); fail('العرض ثلاثي الأبعاد غير متاح هنا. هذه صور صيّرها C++ لكل لون ووضع.'); }
+addEventListener('resize', () => move({}, 0));
+move({}, 0);
+</script>
+</body>
+</html>

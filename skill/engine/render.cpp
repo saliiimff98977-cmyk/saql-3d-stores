@@ -18,7 +18,7 @@ double dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
 V rotate(V v,V a,double t){return v*cos(t)+a.cross(v)*sin(t)+a*(dot(v,a)*(1-cos(t)));}
 double sat(double x){return clamp(x,0.,1.);}
 struct Vert{V p,n;double ao,shade;};
-struct Surface{vector<Vert> v;vector<unsigned> idx;V color;double rough,metal;};
+struct Surface{vector<Vert> v;vector<unsigned> idx;V color;double rough,metal,env;};
 struct Point{double x,y,z;};
 struct Pixel{float r,g,b,alpha;};
 constexpr int S=1536,AA=2;
@@ -35,6 +35,17 @@ double visibility(V p,double cosine){
         if(x<0||x>=S||y<0||y>=S||shadeMap[y*S+x]<q.z+bias)lit++;
     }
     return lit/25.;
+}
+// Procedural studio seen in reflections: two strip softboxes, a ceiling panel
+// and a floor bounce. Roughness widens the edges. Mirrored in viewer.js.
+double step01(double a,double b,double x){double t=sat((x-a)/(b-a));return t*t*(3-2*t);}
+double studio(V r,double rough){
+    double az=atan2(r.x,r.z),soft=.05+.55*rough*rough;
+    double tall=step01(-.55-soft,-.55+soft,r.y)*(1-step01(.78-soft,.78+soft,r.y));
+    double wide=(1-step01(.26-soft,.26+soft,fabs(az+.95)))*tall;
+    double thin=(1-step01(.10-soft,.10+soft,fabs(az-1.35)))*tall;
+    double top=step01(.62-soft,.62+soft,r.y),floor=1-step01(-.55-soft,-.2+soft,r.y);
+    return .14+1.15*wide+.8*thin+.55*top+.2*floor;
 }
 template<class Draw>void triangle(Point a,Point b,Point c,int W,int H,Draw draw){
     double bx=b.x-a.x,by=b.y-a.y,cx=c.x-a.x,cy=c.y-a.y,det=bx*cy-by*cx;
@@ -58,9 +69,11 @@ Pixel light(V p,V n,V eye,const Surface &m,double ao,double tint){
     double gloss=pow(sat(dot(r,key)),4+112*pow(1-m.rough,2));
     double edge=pow(sat(dot(r,V{.8,.46,-.39}.unit())),3+46*pow(1-m.rough,2));
     double spec=(.26+.15*r.y+(5*gloss*vis+2.25*edge)*(1-.78*m.rough))*(.4+.6*ao);
+    double mirror=m.env>0?studio(r.unit(),m.rough)*m.env*(.4+.6*ao)*tint:0;
     auto channel=[&](double c,double warm){
         double f0=.036*(1-m.metal)+c*m.metal;
-        double base=c*diff*(1-m.metal)*warm+(f0+(1-f0)*pow(1-nv,5))*.85*spec;
+        double F=f0+(1-f0)*pow(1-nv,5);
+        double base=c*diff*(1-m.metal)*warm+F*.85*spec*(1-.6*m.env*m.metal)+F*mirror;
         return float(base<.76?base:1.-.24*exp(-4.166667*(base-.76)));
     };
     return {channel(m.color.x,1.03),channel(m.color.y,1.),channel(m.color.z,.986),1};
@@ -71,21 +84,21 @@ int main(){
 #endif
     int W=get<unsigned>()*AA,H=get<unsigned>()*AA,N=get<unsigned>();
     if(W<=0||H<=0||W>8192||H>8192||N<1||N>100000)return 3;
-    double yaw=f(),pitch=f(),dist=f(),extent=.01;
-    V eye{0,0,dist};
+    double yaw=f(),pitch=f(),dist=f(),pan=f(),extent=.01;
+    V eye{0,-pan,dist}; // pan lifts the camera: a lens shift, not a rotation.
     auto orbit=[&](V x){return rotate(rotate(x,{0,1,0},yaw),{1,0,0},pitch);};
     vector<Surface> scene(N);
     for(auto &m:scene){
         unsigned n=get<unsigned>(),q=get<unsigned>(),c=get<unsigned>();
         if(n<3||n>5000000||q%3||q>30000000)return 3;
-        m.rough=f();m.metal=f();
+        m.rough=f();m.metal=f();m.env=f();
         auto linear=[](unsigned x){return pow((x&255)/255.,2.2);};
         m.color={linear(c>>16),linear(c>>8),linear(c)};
-        V pivot=readV(),travel=readV(),axis=readV();double angle=f(),t=f();
+        V pivot=readV(),travel=readV(),axis=readV();double angle=f(),t=f(),turn=angle*t+f();
         m.v.resize(n);m.idx.resize(q);
         for(auto &w:m.v){
-            w.p=orbit(rotate(readV()-pivot,axis,angle*t)+pivot+travel*t);
-            w.n=orbit(rotate(readV(),axis,angle*t));
+            w.p=orbit(rotate(readV()-pivot,axis,turn)+pivot+travel*t);
+            w.n=orbit(rotate(readV(),axis,turn));
             extent=max(extent,sqrt(dot(w.p,w.p)));
             if(w.p.z>=dist-.1){fprintf(stderr,"Increase camera distance\n");return 4;}
         }
@@ -100,7 +113,7 @@ int main(){
         });
     }
     vector<Pixel> pixels(W*H);vector<float> depth(W*H,0);
-    auto project=[&](V p){double z=1/(dist-p.z);return Point{W*.5+1.3*H*p.x*z,H*.5-1.3*H*p.y*z,z};};
+    auto project=[&](V p){double z=1/(dist-p.z);return Point{W*.5+1.3*H*p.x*z,H*.5-1.3*H*(p.y+pan)*z,z};};
     for(auto &m:scene)for(size_t j=0;j<m.idx.size();j+=3){
         const auto &A=m.v[m.idx[j]],&B=m.v[m.idx[j+1]],&C=m.v[m.idx[j+2]];
         auto a=project(A.p),b=project(B.p),c=project(C.p);

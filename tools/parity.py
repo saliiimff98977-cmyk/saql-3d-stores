@@ -94,7 +94,8 @@ CAPTURE = """([view, size]) => {
   const c = document.querySelector('canvas');
   c.style.width = size[0] + 'px'; c.style.height = size[1] + 'px';
   const colors = Object.fromEntries(Object.entries(view.colors || {}));
-  window.viewer.draw({yaw: view.yaw, pitch: view.pitch, distance: view.distance, progress: view.progress || 0, colors});
+  window.viewer.draw({yaw: view.yaw, pitch: view.pitch, distance: view.distance, pan: view.pan || 0,
+                      progress: view.progress || 0, colors, spin: view.spin || {}});
   const gl = c.getContext('webgl2'), pixels = new Uint8Array(c.width * c.height * 4);
   gl.readPixels(0, 0, c.width, c.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
   let text = '';
